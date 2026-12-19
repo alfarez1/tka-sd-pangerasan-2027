@@ -1,0 +1,1350 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
+  <title>Simulasi TKA &amp; Sulingjar 2027 — SD NEGERI PANGERASAN</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'ui-sans-serif', 'system-ui', '-apple-system', 'Segoe UI', 'Roboto', 'sans-serif'],
+          },
+          colors: {
+            kemdik: {
+              950: '#0f2947',
+              900: '#164579',
+              800: '#1e5896',
+              700: '#276cb5',
+              600: '#3273dc',
+              100: '#dbeafe',
+              50: '#eff6ff',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    html, body {
+      font-family: 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+      background-color: #f0f4f8;
+      color: #0f172a;
+      overflow-x: hidden;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .official-hero-bg {
+      background: linear-gradient(135deg, #2b6cb0 0%, #1d5794 52%, #133b6b 100%);
+      position: relative;
+      overflow: hidden;
+    }
+    .official-hero-bg::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background-image:
+        radial-gradient(circle at 12% 20%, rgba(255, 255, 255, 0.11) 0%, transparent 40%),
+        radial-gradient(circle at 88% 78%, rgba(56, 189, 248, 0.16) 0%, transparent 42%),
+        repeating-linear-gradient(
+          -35deg,
+          rgba(255, 255, 255, 0.03) 0px,
+          rgba(255, 255, 255, 0.03) 14px,
+          transparent 14px,
+          transparent 28px
+        );
+      pointer-events: none;
+    }
+    .official-card {
+      box-shadow: 0 12px 32px -12px rgba(15, 41, 71, 0.18), 0 2px 6px rgba(15, 41, 71, 0.06);
+    }
+    .official-cbt-bar {
+      background: #ffffff;
+      border-bottom: 1px solid #d5dde7;
+      box-shadow: 0 1px 3px rgba(15, 41, 71, 0.05);
+    }
+    .exam-font-sm { font-size: 0.875rem; line-height: 1.55; }
+    .exam-font-md { font-size: 1rem; line-height: 1.65; }
+    .exam-font-lg { font-size: 1.15rem; line-height: 1.75; }
+    @media (max-width: 640px) {
+      .exam-font-sm { font-size: 0.8125rem; line-height: 1.55; }
+      .exam-font-md { font-size: 0.9375rem; line-height: 1.6; }
+      .exam-font-lg { font-size: 1.0625rem; line-height: 1.7; }
+    }
+    .fade-in { animation: fadeIn 0.24s ease-out both; }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(5px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .timer-warning {
+      background-color: #fee2e2 !important;
+      border-color: #ef4444 !important;
+      color: #b91c1c !important;
+      animation: pulseWarn 1.2s ease-in-out infinite;
+    }
+    @keyframes pulseWarn {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.35); }
+      50% { box-shadow: 0 0 0 5px rgba(239, 68, 68, 0); }
+    }
+    .slim-scroll::-webkit-scrollbar { width: 6px; height: 6px; }
+    .slim-scroll::-webkit-scrollbar-track { background: #f1f5f9; border-radius: 999px; }
+    .slim-scroll::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 999px; }
+    #print-area { display: none; }
+    .print-copyright {
+      margin-top: 14px;
+      padding-top: 8px;
+      border-top: 1px solid #cbd5e1;
+      text-align: center;
+      font-size: 10px;
+      color: #475569;
+    }
+    @media print {
+      body { background: #ffffff !important; margin: 0 !important; padding: 0 !important; }
+      #app-root, #toast-container, #modal-overlay { display: none !important; }
+      #print-area { display: block !important; width: 100% !important; }
+      .avoid-break { break-inside: avoid; page-break-inside: avoid; }
+    }
+    button, input, select, textarea { touch-action: manipulation; }
+  </style>
+</head>
+<body class="min-h-screen antialiased selection:bg-blue-200 selection:text-blue-950">
+
+  <div id="app-root" class="min-h-screen flex flex-col"></div>
+  <div id="print-area"></div>
+  <div id="toast-container" class="fixed top-4 right-4 z-[90] flex flex-col gap-2 max-w-[92vw] sm:max-w-sm pointer-events-none"></div>
+  <div id="modal-overlay" class="fixed inset-0 z-[100] hidden items-center justify-center bg-slate-900/60 backdrop-blur-[2px] p-3 sm:p-4">
+    <div id="modal-card" class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-lg max-h-[90vh] flex flex-col overflow-hidden fade-in"></div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      /* -----------------------------------------------------------------------
+       * 1. KONSTANTA & IDENTITAS RESMI SD NEGERI PANGERASAN
+       * ----------------------------------------------------------------------- */
+      const SCHOOL_DEFAULT_NAME = 'SD NEGERI PANGERASAN';
+      const MAX_STUDENTS = 40;
+      const STORAGE_KEYS = {
+        CONFIG: 'tka_sd27_config_v1',
+        STUDENTS: 'tka_sd27_students_v1',
+        RESULTS: 'tka_sd27_results_v1',
+        GURU_SULINGJAR: 'tka_sd27_guru_sulingjar_v1',
+        ACTIVE_SESSION: 'tka_sd27_active_session_v1',
+      };
+
+      const SESSION_TIMES = {
+        1: '07.30 – 09.00 WIB',
+        2: '09.30 – 11.00 WIB',
+        3: '11.30 – 13.00 WIB',
+        4: '13.30 – 15.00 WIB',
+      };
+
+      let broadcast = null;
+      try {
+        if ('BroadcastChannel' in window) broadcast = new BroadcastChannel('tka_sd_2027_channel');
+      } catch (e) { broadcast = null; }
+
+      /* -----------------------------------------------------------------------
+       * 2. FUNGSI UTILITAS
+       * ----------------------------------------------------------------------- */
+      function escapeHtml(value) {
+        return String(value == null ? '' : value)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+      function formatStudentName(value) { return String(value == null ? '' : value).trim().toUpperCase(); }
+      function loadJSON(key, fallback) {
+        try {
+          const raw = localStorage.getItem(key);
+          if (!raw) return fallback;
+          const parsed = JSON.parse(raw);
+          return parsed == null ? fallback : parsed;
+        } catch (err) { return fallback; }
+      }
+      function saveJSON(key, value) {
+        try {
+          localStorage.setItem(key, JSON.stringify(value));
+          if (broadcast) broadcast.postMessage({ type: 'storage_updated', key, ts: Date.now() });
+          return true;
+        } catch (err) {
+          showToast('Penyimpanan browser penuh atau dibatasi.', 'warning');
+          return false;
+        }
+      }
+      function removeStorageKey(key) {
+        try {
+          localStorage.removeItem(key);
+          if (broadcast) broadcast.postMessage({ type: 'storage_updated', key, ts: Date.now() });
+        } catch (err) {}
+      }
+      function generateRandomToken() {
+        const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+        let out = '';
+        for (let i = 0; i < 6; i++) out += chars.charAt(Math.floor(Math.random() * chars.length));
+        return out;
+      }
+      function getSessionTimeRange(sessionNo) { return SESSION_TIMES[Number(sessionNo)] || SESSION_TIMES[1]; }
+      function formatTimer(totalSeconds) {
+        const sec = Math.max(0, Math.floor(totalSeconds));
+        return `${String(Math.floor(sec / 60)).padStart(2, '0')}:${String(sec % 60).padStart(2, '0')}`;
+      }
+      function formatScoreID(score) {
+        const num = Number(score);
+        if (!Number.isFinite(num)) return '-';
+        return num.toFixed(2).replace('.', ',');
+      }
+      function getPusmendikCategory(score) {
+        const num = Number(Number(score).toFixed(2));
+        if (num >= 95) return { label: 'Istimewa', cls: 'bg-indigo-100 text-indigo-800 border border-indigo-200' };
+        if (num >= 76.67) return { label: 'Baik', cls: 'bg-emerald-100 text-emerald-800 border border-emerald-200' };
+        if (num >= 50) return { label: 'Memadai', cls: 'bg-amber-100 text-amber-800 border border-amber-200' };
+        return { label: 'Kurang', cls: 'bg-rose-100 text-rose-800 border border-rose-200' };
+      }
+      function showToast(message, type = 'info') {
+        const container = document.getElementById('toast-container');
+        if (!container) return;
+        const colors = {
+          success: 'bg-emerald-600 text-white border-emerald-700',
+          error: 'bg-rose-600 text-white border-rose-700',
+          warning: 'bg-amber-500 text-slate-950 border-amber-600',
+          info: 'bg-kemdik-900 text-white border-kemdik-950',
+        };
+        const el = document.createElement('div');
+        el.className = `pointer-events-auto px-4 py-3 rounded-xl shadow-lg border text-xs sm:text-sm font-semibold leading-snug fade-in ${colors[type] || colors.info}`;
+        el.textContent = message;
+        container.appendChild(el);
+        setTimeout(() => {
+          el.style.transition = 'opacity 0.25s ease, transform 0.25s ease';
+          el.style.opacity = '0';
+          el.style.transform = 'translateX(12px)';
+          setTimeout(() => el.remove(), 260);
+        }, 3600);
+      }
+      function copyTextSafe(text, label = 'Teks') {
+        try {
+          const ta = document.createElement('textarea');
+          ta.value = String(text);
+          ta.setAttribute('readonly', '');
+          ta.style.position = 'fixed'; ta.style.left = '-9999px'; ta.style.top = '0';
+          document.body.appendChild(ta); ta.focus(); ta.select();
+          const ok = document.execCommand('copy');
+          ta.remove();
+          showToast(ok ? `${label} berhasil disalin: ${text}` : `Salin manual ${label}: ${text}`, ok ? 'success' : 'warning');
+        } catch (err) { showToast(`Salin manual ${label}: ${text}`, 'warning'); }
+      }
+
+      let activeModalDismissable = false;
+      function openModal({ title, bodyHtml, footerHtml = '', maxWidth = 'max-w-lg', dismissable = false }) {
+        const overlay = document.getElementById('modal-overlay');
+        const card = document.getElementById('modal-card');
+        if (!overlay || !card) return;
+        activeModalDismissable = dismissable;
+        card.className = `bg-white rounded-2xl shadow-2xl border border-slate-200 w-full ${maxWidth} max-h-[90vh] flex flex-col overflow-hidden fade-in`;
+        card.innerHTML = `
+          <div class="px-5 py-3.5 bg-slate-50 border-b border-slate-200 flex items-center justify-between gap-3 shrink-0">
+            <h3 class="font-extrabold text-slate-900 text-sm sm:text-base leading-snug">${escapeHtml(title)}</h3>
+            ${dismissable ? `<button type="button" id="modal-x-btn" class="w-8 h-8 rounded-full hover:bg-slate-200 text-slate-500 flex items-center justify-center font-bold transition" aria-label="Tutup">&times;</button>` : ''}
+          </div>
+          <div class="p-4 sm:p-5 overflow-y-auto slim-scroll flex-1 text-slate-700">${bodyHtml}</div>
+          ${footerHtml ? `<div class="px-5 py-3 bg-slate-50 border-t border-slate-200 flex flex-wrap justify-end gap-2 shrink-0">${footerHtml}</div>` : ''}
+        `;
+        overlay.classList.remove('hidden'); overlay.classList.add('flex');
+        document.body.classList.add('overflow-hidden');
+        const xBtn = document.getElementById('modal-x-btn');
+        if (xBtn) xBtn.onclick = closeModal;
+      }
+      function closeModal() {
+        const overlay = document.getElementById('modal-overlay');
+        if (!overlay) return;
+        overlay.classList.add('hidden'); overlay.classList.remove('flex');
+        document.body.classList.remove('overflow-hidden');
+        activeModalDismissable = false;
+      }
+      document.getElementById('modal-overlay').addEventListener('click', (e) => {
+        if (e.target.id === 'modal-overlay' && activeModalDismissable) closeModal();
+      });
+      function confirmDialog(title, messageHtml, confirmLabel = 'Ya, Lanjutkan', danger = false) {
+        return new Promise((resolve) => {
+          openModal({
+            title, dismissable: false,
+            bodyHtml: `<div class="text-sm text-slate-700 leading-relaxed">${messageHtml}</div>`,
+            footerHtml: `
+              <button type="button" id="dlg-cancel" class="px-4 py-2.5 rounded-full border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 text-xs sm:text-sm font-bold min-h-[42px]">Batal</button>
+              <button type="button" id="dlg-ok" class="px-5 py-2.5 rounded-full text-white text-xs sm:text-sm font-bold min-h-[42px] shadow ${danger ? 'bg-rose-600 hover:bg-rose-700' : 'bg-kemdik-600 hover:bg-kemdik-700'}">${escapeHtml(confirmLabel)}</button>
+            `
+          });
+          document.getElementById('dlg-cancel').onclick = () => { closeModal(); resolve(false); };
+          document.getElementById('dlg-ok').onclick = () => { closeModal(); resolve(true); };
+        });
+      }
+
+      /* -----------------------------------------------------------------------
+       * 3. BANK SOAL KHUSUS SD / MI KELAS 6 (NUMERASI & LITERASI SD)
+       * ----------------------------------------------------------------------- */
+      const LATIHAN_QUESTIONS = [
+        {
+          id: 'LAT-1', type: 'pg',
+          stimulus: '<div class="bg-blue-50 border border-blue-200 rounded-xl p-4 text-sm text-slate-700 leading-relaxed"><strong>Latihan Pilihan Ganda:</strong> Pilih <strong>satu jawaban</strong> yang paling benar.</div>',
+          question: 'Hewan berikut yang berkembang biak dengan cara <strong>bertelur</strong> adalah ...',
+          options: ['Kucing', 'Ayam', 'Kambing', 'Sapi'], answer: 1
+        },
+        {
+          id: 'LAT-2', type: 'pgk_multi',
+          stimulus: '<div class="bg-amber-50 border border-amber-200 rounded-xl p-4 text-sm text-slate-700 leading-relaxed"><strong>Latihan Kotak Centang:</strong> Kamu boleh memilih <strong>lebih dari satu</strong> jawaban benar.</div>',
+          question: 'Pilih <strong>semua</strong> buah yang berwarna <strong>kuning</strong> saat matang!',
+          options: ['Pisang', 'Mangga arumanis', 'Semangka', 'Jeruk nipis muda'], answer: [0, 1]
+        },
+        {
+          id: 'LAT-3', type: 'pgk_tf',
+          stimulus: '<div class="bg-emerald-50 border border-emerald-200 rounded-xl p-4 text-sm text-slate-700 leading-relaxed"><strong>Latihan Benar/Salah:</strong> Klik <strong>B</strong> untuk Benar atau <strong>S</strong> untuk Salah pada tiap baris.</div>',
+          question: 'Tentukan Benar atau Salah pernyataan berikut:',
+          statements: [
+            'Tombol "Ragu-ragu" dipakai untuk menandai soal yang ingin dicek lagi.',
+            'Saat ujian berlangsung kita boleh menyalin jawaban teman.'
+          ], answer: ['T', 'F']
+        }
+      ];
+
+      const MATH_SD_QUESTIONS = [
+        { id: 'MSD-01', type: 'pg', domain: 'Bilangan', question: 'Hasil dari 245 + 158 − 120 adalah ...', options: ['273', '283', '293', '303'], answer: 1 },
+        { id: 'MSD-02', type: 'pg', domain: 'Bilangan', question: 'Ibu membeli 3 kantong jeruk. Setiap kantong berisi 12 jeruk. Jika 6 jeruk diberikan kepada nenek, sisa jeruk ibu adalah ...', options: ['24 buah', '28 buah', '30 buah', '36 buah'], answer: 2 },
+        { id: 'MSD-03', type: 'pg', domain: 'Bilangan', question: 'Hasil dari 12 × 8 ÷ 4 adalah ...', options: ['16', '20', '24', '32'], answer: 2 },
+        { id: 'MSD-04', type: 'pg', domain: 'Bilangan', question: 'Kelipatan Persekutuan Terkecil (KPK) dari 4 dan 6 adalah ...', options: ['8', '12', '18', '24'], answer: 1 },
+        { id: 'MSD-05', type: 'pg', domain: 'Bilangan', question: 'Faktor Persekutuan Terbesar (FPB) dari 12 dan 18 adalah ...', options: ['2', '3', '6', '9'], answer: 2 },
+        { id: 'MSD-06', type: 'pg', domain: 'Pecahan', question: 'Bentuk desimal dari pecahan <strong>3/4</strong> adalah ...', options: ['0,25', '0,50', '0,75', '0,80'], answer: 2 },
+        { id: 'MSD-07', type: 'pg', domain: 'Pecahan', question: 'Hasil dari <strong>1/2 + 1/4</strong> adalah ...', options: ['2/6', '2/4', '3/4', '1'], answer: 2 },
+        { id: 'MSD-08', type: 'pg', domain: 'Pecahan', question: 'Ani memiliki pita sepanjang 2,5 meter. Pita dipakai sepanjang 1,2 meter. Sisa pita Ani adalah ...', options: ['1,1 m', '1,2 m', '1,3 m', '1,5 m'], answer: 2 },
+        { id: 'MSD-09', type: 'pg', domain: 'Persen', question: '25% dari 40 siswa kelas 6 mengikuti lomba menyanyi. Banyak siswa yang ikut lomba adalah ...', options: ['8 siswa', '10 siswa', '12 siswa', '15 siswa'], answer: 1 },
+        { id: 'MSD-10', type: 'pg', domain: 'Bilangan', question: 'Bilangan prima yang terletak antara 10 dan 20 adalah ...', options: ['11, 13, 15, 17', '11, 13, 17, 19', '12, 14, 16, 18', '13, 15, 17, 19'], answer: 1 },
+        { id: 'MSD-11', type: 'isian', domain: 'Bilangan', question: 'Hasil dari <strong>15 × 6</strong> adalah ... (Tulis angkanya saja)', placeholder: 'Contoh: 80', answers: ['90'] },
+        { id: 'MSD-12', type: 'pg', domain: 'Pengukuran', question: '2 jam + 30 menit = ... menit.', options: ['120 menit', '140 menit', '150 menit', '180 menit'], answer: 2 },
+        { id: 'MSD-13', type: 'pg', domain: 'Pengukuran', question: 'Sebuah sepeda menempuh jarak 12 km dalam waktu 2 jam. Kecepatan rata-rata sepeda tersebut adalah ...', options: ['4 km/jam', '6 km/jam', '8 km/jam', '10 km/jam'], answer: 1 },
+        { id: 'MSD-14', type: 'pg', domain: 'Pengukuran', question: 'Panjang tali 3 meter setara dengan ... cm.', options: ['30 cm', '150 cm', '300 cm', '3.000 cm'], answer: 2 },
+        { id: 'MSD-15', type: 'pg', domain: 'Geometri', question: 'Keliling persegi dengan panjang sisi 9 cm adalah ...', options: ['18 cm', '27 cm', '36 cm', '81 cm'], answer: 2 },
+        { id: 'MSD-16', type: 'pg', domain: 'Geometri', question: 'Luas persegi panjang dengan panjang 10 cm dan lebar 6 cm adalah ...', options: ['16 cm²', '32 cm²', '60 cm²', '80 cm²'], answer: 2 },
+        { id: 'MSD-17', type: 'pg', domain: 'Geometri', question: 'Luas segitiga dengan alas 8 cm dan tinggi 5 cm adalah ...', options: ['13 cm²', '20 cm²', '30 cm²', '40 cm²'], answer: 1 },
+        { id: 'MSD-18', type: 'pg', domain: 'Geometri', question: 'Volume kubus dengan panjang rusuk 5 cm adalah ...', options: ['25 cm³', '75 cm³', '100 cm³', '125 cm³'], answer: 3 },
+        { id: 'MSD-19', type: 'pg', domain: 'Geometri', question: 'Volume balok berukuran panjang 6 cm, lebar 4 cm, dan tinggi 5 cm adalah ...', options: ['15 cm³', '60 cm³', '100 cm³', '120 cm³'], answer: 3 },
+        { id: 'MSD-20', type: 'pg', domain: 'Geometri', question: 'Sudut yang besarnya <strong>kurang dari 90°</strong> disebut sudut ...', options: ['Siku-siku', 'Lancip', 'Tumpul', 'Lurus'], answer: 1 },
+        { id: 'MSD-21', type: 'pgk_multi', domain: 'Geometri', question: 'Pilihlah <strong>semua</strong> bangun datar yang memiliki 4 sisi!', options: ['Persegi', 'Segitiga', 'Persegi panjang', 'Trapesium'], answer: [0, 2, 3] },
+        { id: 'MSD-22', type: 'pgk_tf', domain: 'Geometri', question: 'Tentukan <strong>Benar</strong> atau <strong>Salah</strong> sifat bangun ruang berikut!', statements: ['Kubus memiliki 6 sisi berbentuk persegi.', 'Balok memiliki 12 rusuk.', 'Bola memiliki 4 titik sudut.'], answer: ['T', 'T', 'F'] },
+        { id: 'MSD-23', type: 'pg', domain: 'Uang', question: 'Budi membeli buku seharga Rp15.000,00 dan pensil Rp4.000,00. Ia membayar dengan uang Rp20.000,00. Uang kembaliannya adalah ...', options: ['Rp500,00', 'Rp1.000,00', 'Rp2.000,00', 'Rp5.000,00'], answer: 1 },
+        { id: 'MSD-24', type: 'pg', domain: 'Data', question: 'Nilai ulangan Matematika Dina adalah: 80, 90, 70, 80, 100. <strong>Modus</strong> (nilai yang paling sering muncul) adalah ...', options: ['70', '80', '90', '100'], answer: 1 },
+        { id: 'MSD-25', type: 'pg', domain: 'Data', question: 'Rata-rata dari nilai 70, 80, dan 90 adalah ...', options: ['75', '80', '85', '90'], answer: 1 },
+        { id: 'MSD-26', type: 'isian', domain: 'Pengukuran', question: 'Berat 2 kg beras sama dengan ... gram. (Tulis angkanya saja)', placeholder: 'Contoh: 1000', answers: ['2000', '2.000'] },
+        { id: 'MSD-27', type: 'pg', domain: 'Bilangan', question: 'Perhatikan pola bilangan: 3, 6, 9, 12, ... . Bilangan berikutnya adalah ...', options: ['14', '15', '16', '18'], answer: 1 },
+        { id: 'MSD-28', type: 'pg', domain: 'Pengukuran', question: 'Sekarang pukul 07.15. Dua jam kemudian adalah pukul ...', options: ['08.15', '09.00', '09.15', '09.45'], answer: 2 },
+        { id: 'MSD-29', type: 'pgk_multi', domain: 'Bilangan', question: 'Pilih <strong>semua</strong> bilangan yang habis dibagi <strong>5</strong>!', options: ['15', '22', '30', '45'], answer: [0, 2, 3] },
+        { id: 'MSD-30', type: 'pgk_tf', domain: 'Pecahan', question: 'Tentukan <strong>Benar</strong> atau <strong>Salah</strong> pernyataan pecahan berikut!', statements: ['Pecahan 2/4 senilai dengan 1/2.', 'Bilangan 0,5 sama dengan 50%.', '1/2 lebih kecil daripada 1/4.'], answer: ['T', 'T', 'F'] }
+      ];
+
+      const BIN_SD_STIMULI = {
+        kerjaBakti: `<div class="bg-slate-50 border border-slate-200 rounded-xl p-4 text-sm space-y-2 text-slate-700 leading-relaxed">
+          <h4 class="font-bold text-kemdik-900">Kerja Bakti di SD Negeri Pangerasan</h4>
+          <p>Pada hari Jumat pagi, seluruh siswa SD Negeri Pangerasan mengikuti kerja bakti membersihkan halaman sekolah. Siswa kelas 6 bertugas menyapu lapangan dan merapikan tanaman bunga di depan kelas.</p>
+          <p>Sampah daun kering dikumpulkan di dalam keranjang kompos, sedangkan botol plastik dipilah ke tempat sampah daur ulang. Setelah satu jam bekerja sama, lingkungan sekolah menjadi bersih, rapi, dan nyaman untuk belajar.</p>
+        </div>`,
+        hematAir: `<div class="bg-blue-50/70 border border-blue-200 rounded-xl p-4 text-sm space-y-2 text-slate-700 leading-relaxed">
+          <h4 class="font-bold text-kemdik-900">Ayo Menghemat Air Bersih</h4>
+          <p>Air bersih sangat penting bagi kehidupan manusia, hewan, dan tumbuhan. Kita menggunakan air untuk minum, mandi, mencuci, dan menyiram tanaman.</p>
+          <p>Cara sederhana menghemat air antara lain menutup keran saat menyabuni tangan, tidak membiarkan keran bocor, dan menggunakan air bekas cucian sayur untuk menyiram bunga di halaman rumah.</p>
+        </div>`,
+        dongengSemut: `<div class="bg-amber-50/70 border border-amber-200 rounded-xl p-4 text-sm space-y-2 text-slate-700 leading-relaxed italic">
+          <h4 class="font-bold text-slate-900 not-italic">Semut dan Belalang</h4>
+          <p>Sepanjang musim kemarau yang cerah, kawanan semut rajin mengumpulkan biji-bijian untuk persediaan makanan. Sementara itu, belalang lebih suka bernyanyi dan bersantai di bawah pohon rindang.</p>
+          <p>Saat musim hujan tiba, belalang kedinginan dan tidak memiliki makanan. Semut yang baik hati membagikan sebagian makanannya. Belalang pun berjanji akan rajin bekerja dan menabung makanan seperti semut.</p>
+        </div>`,
+        caraTanam: `<div class="bg-emerald-50/70 border border-emerald-200 rounded-xl p-4 text-sm space-y-1.5 text-slate-700 leading-relaxed">
+          <h4 class="font-bold text-emerald-950">Cara Menanam Cabai di Pot</h4>
+          <ol class="list-decimal pl-5 space-y-1">
+            <li>Siapkan pot yang memiliki lubang kecil di bagian bawahnya.</li>
+            <li>Isi pot dengan campuran tanah gembur dan pupuk kompos.</li>
+            <li>Tanam bibit cabai tepat di tengah pot lalu tutup akarnya dengan tanah.</li>
+            <li>Siram tanaman secara teratur setiap pagi atau sore hari.</li>
+          </ol>
+        </div>`
+      };
+
+      const BIN_SD_QUESTIONS = [
+        { id: 'BSD-01', type: 'pg', domain: 'Informasi', stimulus: BIN_SD_STIMULI.kerjaBakti, question: 'Kapan kerja bakti di SD Negeri Pangerasan dilaksanakan?', options: ['Senin pagi', 'Rabu pagi', 'Jumat pagi', 'Sabtu pagi'], answer: 2 },
+        { id: 'BSD-02', type: 'pg', domain: 'Informasi', stimulus: BIN_SD_STIMULI.kerjaBakti, question: 'Apa tugas siswa kelas 6 saat kerja bakti?', options: ['Mengecat pagar', 'Menyapu lapangan dan merapikan tanaman bunga', 'Membersihkan kantin saja', 'Menjaga pintu gerbang'], answer: 1 },
+        { id: 'BSD-03', type: 'pgk_multi', domain: 'Informasi', stimulus: BIN_SD_STIMULI.kerjaBakti, question: 'Pilih <strong>semua</strong> cara penanganan sampah dalam bacaan!', options: ['Daun kering dimasukkan ke keranjang kompos', 'Botol plastik dipilah untuk daur ulang', 'Semua sampah dibakar di tengah lapangan', 'Lingkungan sekolah menjadi bersih dan rapi'], answer: [0, 1, 3] },
+        { id: 'BSD-04', type: 'pgk_tf', domain: 'Evaluasi', stimulus: BIN_SD_STIMULI.kerjaBakti, question: 'Tentukan <strong>Benar</strong> atau <strong>Salah</strong> pernyataan berikut!', statements: ['Kerja bakti membuat sekolah nyaman untuk belajar.', 'Botol plastik dicampur dengan daun kering.', 'Kegiatan berlangsung selama satu jam.'], answer: ['T', 'F', 'T'] },
+        { id: 'BSD-05', type: 'pg', domain: 'Informasi', stimulus: BIN_SD_STIMULI.hematAir, question: 'Gagasan utama paragraf kedua bacaan tersebut adalah ...', options: ['Harga air minum mahal', 'Cara sederhana menghemat air bersih', 'Jenis-jenis tumbuhan di kebun', 'Manfaat hujan bagi petani'], answer: 1 },
+        { id: 'BSD-06', type: 'pgk_multi', domain: 'Informasi', stimulus: BIN_SD_STIMULI.hematAir, question: 'Pilihlah <strong>semua</strong> contoh cara menghemat air sesuai teks!', options: ['Menutup keran saat menyabuni tangan', 'Membiarkan keran menetes terus', 'Memakai air cucian sayur untuk menyiram bunga', 'Memperbaiki keran yang bocor'], answer: [0, 2, 3] },
+        { id: 'BSD-07', type: 'pgk_tf', domain: 'Evaluasi', stimulus: BIN_SD_STIMULI.hematAir, question: 'Tentukan <strong>Benar</strong> atau <strong>Salah</strong>!', statements: ['Hanya manusia yang membutuhkan air bersih.', 'Air bekas cucian sayur dapat dipakai menyiram bunga.'], answer: ['F', 'T'] },
+        { id: 'BSD-08', type: 'pg', domain: 'Sastra', stimulus: BIN_SD_STIMULI.dongengSemut, question: 'Sifat tokoh <strong>semut</strong> dalam cerita adalah ...', options: ['Pemalas dan pelit', 'Rajin dan baik hati', 'Sombong dan suka marah', 'Penakut'], answer: 1 },
+        { id: 'BSD-09', type: 'pg', domain: 'Sastra', stimulus: BIN_SD_STIMULI.dongengSemut, question: 'Pesan moral (amanat) dari cerita Semut dan Belalang adalah ...', options: ['Kita sebaiknya bermain sepanjang hari.', 'Rajin bekerja dan menabung membantu kita saat kesulitan.', 'Tidak perlu berbagi kepada teman.', 'Musim kemarau lebih baik dari musim hujan.'], answer: 1 },
+        { id: 'BSD-10', type: 'pgk_tf', domain: 'Sastra', stimulus: BIN_SD_STIMULI.dongengSemut, question: 'Tentukan <strong>Benar</strong> atau <strong>Salah</strong> isi cerita!', statements: ['Semut mengumpulkan biji-bijian saat musim kemarau.', 'Belalang tidak berjanji berubah setelah dibantu semut.'], answer: ['T', 'F'] },
+        { id: 'BSD-11', type: 'pg', domain: 'Prosedur', stimulus: BIN_SD_STIMULI.caraTanam, question: 'Apa isi langkah kedua dalam cara menanam cabai di pot?', options: ['Menyiram tanaman', 'Mengisi pot dengan campuran tanah gembur dan kompos', 'Memetik buah cabai', 'Melubangi pot'], answer: 1 },
+        { id: 'BSD-12', type: 'isian', domain: 'Prosedur', stimulus: BIN_SD_STIMULI.caraTanam, question: 'Pada langkah ke berapakah tanaman cabai disiram secara teratur? (Tulis angkanya saja)', placeholder: 'Contoh: 2', answers: ['4', 'empat'] },
+        { id: 'BSD-13', type: 'pg', domain: 'Kosakata', question: 'Sinonim (persamaan kata) dari kata <strong>"rajin"</strong> adalah ...', options: ['Malas', 'Tekun', 'Cepat', 'Tinggi'], answer: 1 },
+        { id: 'BSD-14', type: 'pg', domain: 'Kosakata', question: 'Antonim (lawan kata) dari kata <strong>"bersih"</strong> adalah ...', options: ['Rapi', 'Indah', 'Kotor', 'Harum'], answer: 2 },
+        { id: 'BSD-15', type: 'pg', domain: 'Kosakata', question: 'Antonim dari kata <strong>"ramai"</strong> adalah ...', options: ['Sepi', 'Padat', 'Besar', 'Cerah'], answer: 0 },
+        { id: 'BSD-16', type: 'pg', domain: 'Kebahasaan', question: 'Penulisan huruf kapital yang <strong>benar</strong> terdapat pada kalimat ...', options: ['budi tinggal di bogor.', 'Budi tinggal di Bogor.', 'Budi Tinggal Di bogor.', 'budi tinggal Di Bogor.'], answer: 1 },
+        { id: 'BSD-17', type: 'pg', domain: 'Kebahasaan', question: 'Tanda baca yang tepat untuk mengakhiri kalimat <em>"Di mana kamu membeli buku itu"</em> adalah ...', options: ['Titik (.)', 'Koma (,)', 'Tanda tanya (?)', 'Tanda seru (!)'], answer: 2 },
+        { id: 'BSD-18', type: 'pg', domain: 'Kebahasaan', question: 'Kalimat yang berisi <strong>perintah</strong> adalah ...', options: ['Berapa harga pensil ini?', 'Tutuplah pintu kelas itu!', 'Rani sedang membaca buku.', 'Wah, indah sekali taman ini!'], answer: 1 },
+        { id: 'BSD-19', type: 'pg', domain: 'Kebahasaan', question: 'Penulisan kata <strong>baku</strong> yang benar adalah ...', options: ['Apotik', 'Apotek', 'Nopember', 'Jadual'], answer: 1 },
+        { id: 'BSD-20', type: 'pg', domain: 'Kebahasaan', question: 'Kata dasar dari kata berimbuhan <strong>"menyapu"</strong> adalah ...', options: ['Nyapu', 'Sapu', 'Asap', 'Disapu'], answer: 1 },
+        { id: 'BSD-21', type: 'pg', domain: 'Kebahasaan', question: 'Kalimat berikut yang menggunakan kata sambung <strong>"karena"</strong> dengan tepat adalah ...', options: ['Lani tidak masuk sekolah karena sakit.', 'Lani membaca karena buku.', 'Adi bermain bola karena sore.', 'Ibu memasak karena dapur.'], answer: 0 },
+        { id: 'BSD-22', type: 'pg', domain: 'Pantun', question: '<em>Jalan-jalan ke Kota Bogor, / Jangan lupa membeli talas.</em> Baris tersebut pada pantun disebut ...', options: ['Isi', 'Sampiran', 'Judul', 'Amanat'], answer: 1 },
+        { id: 'BSD-23', type: 'pg', domain: 'Sastra', question: 'Pesan penting dalam kalimat: <em>"Buku adalah jendela dunia"</em> bermakna bahwa ...', options: ['Buku berbentuk seperti jendela kayu.', 'Dengan membaca buku kita mendapat banyak ilmu pengetahuan.', 'Buku harus selalu diletakkan di dekat jendela.', 'Dunia hanya bisa dilihat dari luar jendela.'], answer: 1 },
+        { id: 'BSD-24', type: 'pgk_multi', domain: 'Kebahasaan', question: 'Pilih <strong>semua</strong> kalimat yang diakhiri tanda titik (.) dengan tepat!', options: ['Siti membaca dongeng di perpustakaan.', 'Kapan liburan sekolah dimulai.', 'Halaman sekolah itu sangat luas.', 'Ayah menanam pohon mangga di kebun.'], answer: [0, 2, 3] },
+        { id: 'BSD-25', type: 'pg', domain: 'Kosakata', question: 'Arti kata <strong>"perpustakaan"</strong> adalah ...', options: ['Tempat menjual makanan', 'Tempat menyimpan dan meminjam buku untuk dibaca', 'Tempat berolahraga', 'Tempat parkir sepeda'], answer: 1 },
+        { id: 'BSD-26', type: 'pg', domain: 'Kebahasaan', question: 'Kata tanya yang dipakai untuk menanyakan <strong>waktu</strong> adalah ...', options: ['Siapa', 'Di mana', 'Kapan', 'Bagaimana'], answer: 2 },
+        { id: 'BSD-27', type: 'pg', domain: 'Kebahasaan', question: 'Kata tanya yang dipakai untuk menanyakan <strong>alasan</strong> adalah ...', options: ['Mengapa', 'Berapa', 'Apa', 'Siapa'], answer: 0 },
+        { id: 'BSD-28', type: 'pg', domain: 'Informasi', question: 'Jika ingin mengirim ucapan selamat ulang tahun singkat kepada teman melalui kartu, kita membuat ...', options: ['Surat izin sakit', 'Kartu ucapan', 'Daftar belanja', 'Resep makanan'], answer: 1 },
+        { id: 'BSD-29', type: 'pgk_tf', domain: 'Kebahasaan', question: 'Tentukan <strong>Benar</strong> atau <strong>Salah</strong> ejaan berikut!', statements: ['Nama hari seperti Senin diawali huruf kapital.', 'Nama bulan seperti April ditulis huruf kecil semua.'], answer: ['T', 'F'] },
+        { id: 'BSD-30', type: 'pg', domain: 'Kebahasaan', question: 'Susunan kata <em>"rajin – Doni – anak – yang"</em> menjadi kalimat padu adalah ...', options: ['Anak rajin yang Doni.', 'Doni anak yang rajin.', 'Rajin Doni yang anak.', 'Yang Doni anak rajin.'], answer: 1 }
+      ];
+
+      const SURVEI_KARAKTER = [
+        { id: 'SK-01', dim: 'Beriman & Berakhlak', text: 'Saya berdoa sebelum dan sesudah belajar di sekolah.' },
+        { id: 'SK-02', dim: 'Beriman & Berakhlak', text: 'Saya selalu berkata jujur kepada guru dan teman.' },
+        { id: 'SK-03', dim: 'Berkebinekaan Global', text: 'Saya mau bermain bersama teman yang berbeda latar belakang.' },
+        { id: 'SK-04', dim: 'Gotong Royong', text: 'Saya senang membantu piket membersihkan kelas bersama teman.' },
+        { id: 'SK-05', dim: 'Mandiri', text: 'Saya menyiapkan buku pelajaran dan mengerjakan PR tepat waktu.' },
+        { id: 'SK-06', dim: 'Bernalar Kritis', text: 'Saya berani bertanya kepada guru jika ada pelajaran yang belum paham.' },
+        { id: 'SK-07', dim: 'Kreatif', text: 'Saya senang membuat gambar, cerita, atau kerajinan dengan ide sendiri.' },
+        { id: 'SK-08', dim: 'Gotong Royong', text: 'Saya menjaga fasilitas sekolah seperti meja, kursi, dan buku perpustakaan.' }
+      ];
+
+      const SULINGJAR_SISWA = [
+        { id: 'SL-01', dim: 'Iklim Keamanan', text: 'Saya merasa aman dan nyaman saat belajar maupun bermain di sekolah.' },
+        { id: 'SL-02', dim: 'Iklim Keamanan', text: 'Guru segera membantu jika ada siswa yang mengganggu atau mengejek teman.' },
+        { id: 'SL-03', dim: 'Iklim Kebinekaan', text: 'Guru memperlakukan semua siswa dengan adil dan ramah.' },
+        { id: 'SL-04', dim: 'Iklim Kebinekaan', text: 'Kami diajarkan untuk saling menghormati antar teman.' },
+        { id: 'SL-05', dim: 'Kualitas Pembelajaran', text: 'Guru menjelaskan pelajaran dengan cara yang mudah dimengerti.' },
+        { id: 'SL-06', dim: 'Kualitas Pembelajaran', text: 'Guru memberi kesempatan siswa untuk bertanya dan menjawab di kelas.' },
+        { id: 'SL-07', dim: 'Kesejahteraan Psikologis', text: 'Saya merasa senang datang ke sekolah setiap hari.' },
+        { id: 'SL-08', dim: 'Kesejahteraan Psikologis', text: 'Saya memiliki teman yang baik untuk bermain dan belajar bersama.' }
+      ];
+
+      const SULINGJAR_GURU = [
+        { id: 'SG-01', dim: 'Kepemimpinan Instruksional', text: 'Kepala sekolah rutin berdiskusi dengan guru terkait perbaikan pembelajaran.' },
+        { id: 'SG-02', dim: 'Iklim Keamanan', text: 'Sekolah memiliki aturan pencegahan perundungan yang dipahami warga sekolah.' },
+        { id: 'SG-03', dim: 'Iklim Inklusivitas', text: 'Sekolah memberikan layanan belajar yang ramah anak bagi seluruh peserta didik.' },
+        { id: 'SG-04', dim: 'Refleksi Pembelajaran', text: 'Guru rutin melakukan refleksi setelah mengajar untuk memperbaiki metode.' },
+        { id: 'SG-05', dim: 'Dukungan Sekolah', text: 'Komunikasi antara sekolah dan orang tua berjalan baik dan terbuka.' },
+        { id: 'SG-06', dim: 'Dukungan Sekolah', text: 'Sarana belajar dan perangkat sekolah mendukung pelaksanaan asesmen.' }
+      ];
+
+      const LIKERT_KARAKTER = ['Sangat Tidak Sesuai', 'Tidak Sesuai', 'Sesuai', 'Sangat Sesuai'];
+      const LIKERT_SULINGJAR = ['Sangat Tidak Setuju', 'Tidak Setuju', 'Setuju', 'Sangat Setuju'];
+
+      /* -----------------------------------------------------------------------
+       * 4. KONFIGURASI AWAL & DAFTAR 24 SISWA SD NEGERI PANGERASAN (SESI 1 & 2)
+       * ----------------------------------------------------------------------- */
+      function generateInitialConfig() {
+        return {
+          schoolName: SCHOOL_DEFAULT_NAME,
+          npsn: '20200438',
+          roomDefault: 'Ruang Ujian',
+          simDate: 'Februari 2027',
+          activeToken: 'TKA27F',
+          proctorPin: 'PROKTOR2027',
+          headmasterName: 'Syska Sagita, S.Pd',
+          headmasterNip: '199012072019022003',
+          proctorName: 'Uus Nursamsu',
+          proctorNip: '19790907 092122',
+          supervisorName: 'Iit Wulandari, S.Pd',
+          supervisorNip: '197607202014052001',
+          durLatihan: 10,
+          durCore: 60,
+          durSurvey: 20,
+          showScoreToStudent: true,
+          allowSkipLatihan: true,
+          enableDay1: true,
+          enableDay2: true,
+          showDemoPanel: false,
+        };
+      }
+
+      // Data resmi 24 siswa sesuai gambar tabel (Format: [NAMA, NIS, NISN, SESI, TTL])
+      const REAL_STUDENTS_SD_2027 = [
+        ['ABDUL LATIF', '212201001', '3144411738', 1, 'Bogor, 18 November 2014'],
+        ['APRILLIA', '212201002', '3142405996', 1, 'Bogor, 01 April 2014'],
+        ['FRISKA PERMATASARI', '212201003', '3140176336', 1, 'Bogor, 27 November 2014'],
+        ['IRAWATI', '212201004', '0143390943', 1, 'Bogor, 13 September 2014'],
+        ['ISTI NOVITASARI', '212201005', '3143359887', 1, 'Bogor, 14 November 2014'],
+        ['M AZIJUL HAKIM PUTRA HIDAYAT', '202101030', '3155785273', 1, 'Bogor, 03 April 2015'],
+        ['MUHAMAD ARDI', '212201006', '3147767318', 1, 'Bogor, 26 October 2014'],
+        ['MUHAMAD MAULANA', '212201008', '3154945304', 1, 'Bogor, 21 March 2015'],
+        ['MUHAMAD SALIM', '202101011', '3149751929', 1, 'Bogor, 07 September 2014'],
+        ['MUHAMMAD ALBAR', '212201009', '3146568371', 1, 'Bogor, 14 September 2014'],
+        ['MUHAMMAD ALFIANSYAH', '212201010', '3150718674', 1, 'Bogor, 10 August 2015'],
+        ['MUHAMMAD ARGA SAPUTRA', '212201011', '3139963356', 1, 'Bogor, 14 October 2013'],
+        ['MUHAMMAD FAHMI KURNIAWAN', '212201012', '3153370969', 2, 'Bogor, 19 April 2015'],
+        ['MUHAMMAD LUKMAN', '212201013', '3142538037', 2, 'Bogor, 31 October 2014'],
+        ['MUHAMMAD RESTU SEPTIAN AL FATIH', '212201014', '3149788365', 2, 'Bogor, 15 September 2014'],
+        ['MUHAMMAD REZA JAELANI', '202101019', '3140798775', 2, 'Bogor, 19 September 2014'],
+        ['RAFAH FATINA UZMA', '212201016', '0157425433', 2, 'Bogor, 22 July 2015'],
+        ['ROBBI MAULANA', '212201017', '3157730074', 2, 'Bogor, 27 February 2015'],
+        ['SITI HUMAIRA', '212201018', '3154171051', 2, 'Bogor, 25 May 2015'],
+        ['SITI NAYLA MARDIYYAH', '212201019', '3150415535', 2, 'Bogor, 09 July 2015'],
+        ['SITI NUR ALFIYAH', '212201020', '3147145522', 2, 'Bogor, 21 December 2014'],
+        ['SITI NUR ASIAH', '212201021', '3155241928', 2, 'Bogor, 09 June 2015'],
+        ['VINA AULIA', '212201022', '3143214621', 2, 'Bogor, 14 December 2014'],
+        ['ZAHLIA NURHASANAH', '212201023', '3143461985', 2, 'Bogor, 18 August 2014'],
+      ];
+
+      function generateInitialStudents() {
+        return REAL_STUDENTS_SD_2027.map((row, idx) => {
+          const i = idx + 1;
+          const pad = String(i).padStart(3, '0');
+          return {
+            id: `SD-${pad}`,
+            username: `SD27-${pad}`,
+            password: `sd${String(100 + i * 7).slice(-3)}`,
+            nipd: row[1],
+            nisn: row[2],
+            name: formatStudentName(row[0]),
+            kelas: '6',
+            session: Number(row[3]) || 1,
+            ttl: row[4] || '',
+            room: 'Ruang Ujian',
+          };
+        });
+      }
+
+      /* -----------------------------------------------------------------------
+       * 5. STATE APLIKASI
+       * ----------------------------------------------------------------------- */
+      const savedConfig = loadJSON(STORAGE_KEYS.CONFIG, null);
+      const savedStudents = loadJSON(STORAGE_KEYS.STUDENTS, null);
+
+      const state = {
+        view: 'login',
+        loginTab: 'siswa',
+        proctorTab: 'overview',
+        examFontSize: 'md',
+        selectedExamDay: 1,
+        pendingStudent: null,
+        lastFinishedDay: 1,
+        config: savedConfig ? { ...generateInitialConfig(), ...savedConfig } : generateInitialConfig(),
+        students: Array.isArray(savedStudents) && savedStudents.length
+          ? savedStudents.slice(0, MAX_STUDENTS).map(s => ({ ...s, name: formatStudentName(s.name) }))
+          : generateInitialStudents(),
+        results: loadJSON(STORAGE_KEYS.RESULTS, {}),
+        guruSulingjar: loadJSON(STORAGE_KEYS.GURU_SULINGJAR, []),
+        activeSession: loadJSON(STORAGE_KEYS.ACTIVE_SESSION, null),
+        guruForm: { role: 'Guru Kelas', name: '', answers: {} },
+        studentFilter: { search: '', session: 'all' },
+        resultsFilter: { search: '', session: 'all' },
+      };
+
+      if (!savedConfig) saveJSON(STORAGE_KEYS.CONFIG, state.config);
+      if (!savedStudents || !savedStudents.length) saveJSON(STORAGE_KEYS.STUDENTS, state.students);
+
+      /* -----------------------------------------------------------------------
+       * 6. LOGIKA TAHAPAN, ACAK SOAL & PENILAIAN
+       * ----------------------------------------------------------------------- */
+      let timerInterval = null;
+      let isAdvancingStage = false;
+
+      function getStageDurationMinutes(stage) {
+        if (stage === 'latihan') return Math.max(1, Number(state.config.durLatihan) || 10);
+        if (stage === 'core') return Math.max(1, Number(state.config.durCore) || 60);
+        return Math.max(1, Number(state.config.durSurvey) || 20);
+      }
+      function getStageLabel(day, stage) {
+        const d = Number(day);
+        if (stage === 'latihan') return `Hari ${d} • Latihan Teknis`;
+        if (stage === 'core') return d === 1 ? 'Hari 1 • Matematika / Numerasi SD' : 'Hari 2 • Bahasa Indonesia / Literasi SD';
+        return d === 1 ? 'Hari 1 • Survei Karakter' : 'Hari 2 • Sulingjar Peserta Didik';
+      }
+      function isQuestionAnswered(q, ans) {
+        if (ans === null || ans === undefined) return false;
+        if (q.type === 'pg' || q.type === 'likert') return typeof ans === 'number';
+        if (q.type === 'pgk_multi') return Array.isArray(ans) && ans.length > 0;
+        if (q.type === 'pgk_tf') return Array.isArray(ans) && ans.length === q.statements.length && ans.every(v => v === 'T' || v === 'F');
+        if (q.type === 'isian') return String(ans).trim().length > 0;
+        return false;
+      }
+      function isCoreAnswerCorrect(q, ans) {
+        if (!isQuestionAnswered(q, ans)) return false;
+        if (q.type === 'pg') return Number(ans) === Number(q.answer);
+        if (q.type === 'pgk_multi') {
+          const a = [...ans].map(Number).sort((x, y) => x - y);
+          const b = [...q.answer].map(Number).sort((x, y) => x - y);
+          return a.length === b.length && a.every((v, i) => v === b[i]);
+        }
+        if (q.type === 'pgk_tf') return ans.length === q.answer.length && ans.every((v, i) => v === q.answer[i]);
+        if (q.type === 'isian') {
+          const norm = String(ans).trim().toLowerCase().replace(/\s+/g, '');
+          return (q.answers || []).map(a => String(a).trim().toLowerCase().replace(/\s+/g, '')).includes(norm);
+        }
+        return false;
+      }
+      function computeDimensionAverages(items, answers) {
+        const grouped = {};
+        items.forEach(item => {
+          const v = answers[item.id];
+          if (typeof v === 'number' && v >= 1 && v <= 4) {
+            if (!grouped[item.dim]) grouped[item.dim] = [];
+            grouped[item.dim].push(v);
+          }
+        });
+        const out = {};
+        Object.keys(grouped).forEach(dim => {
+          const arr = grouped[dim];
+          out[dim] = Number((arr.reduce((a, b) => a + b, 0) / arr.length).toFixed(2));
+        });
+        return out;
+      }
+      function shuffleArray(arr) {
+        const out = [...arr];
+        for (let i = out.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [out[i], out[j]] = [out[j], out[i]];
+        }
+        return out;
+      }
+      function getStageQuestions(day, stage) {
+        if (stage === 'latihan') return LATIHAN_QUESTIONS;
+        if (stage === 'core') {
+          const base = Number(day) === 1 ? MATH_SD_QUESTIONS : BIN_SD_QUESTIONS;
+          const ses = state.activeSession;
+          if (ses && Array.isArray(ses.questionOrder) && ses.questionOrder.length === base.length && Number(ses.day) === Number(day)) {
+            const byId = Object.fromEntries(base.map(q => [q.id, q]));
+            return ses.questionOrder.map(id => byId[id]).filter(Boolean);
+          }
+          return base;
+        }
+        const surveyItems = Number(day) === 1 ? SURVEI_KARAKTER : SULINGJAR_SISWA;
+        const opts = Number(day) === 1 ? LIKERT_KARAKTER : LIKERT_SULINGJAR;
+        return surveyItems.map(item => ({ id: item.id, type: 'likert', dim: item.dim, question: item.text, options: opts }));
+      }
+      function markDayInProgress(student, day) {
+        const dayKey = Number(day) === 1 ? 'day1' : 'day2';
+        if (!state.results[student.username]) state.results[student.username] = {};
+        if (state.results[student.username][dayKey]?.status !== 'completed') {
+          state.results[student.username][dayKey] = {
+            status: 'in_progress', startedAt: new Date().toISOString(),
+            studentMeta: { username: student.username, name: formatStudentName(student.name), nipd: student.nipd || '', nisn: student.nisn, kelas: student.kelas, session: student.session, room: student.room }
+          };
+          saveJSON(STORAGE_KEYS.RESULTS, state.results);
+        }
+      }
+      function startExamStage(student, day, stage, carriedCore = null) {
+        const durMin = getStageDurationMinutes(stage);
+        let questionOrder = null;
+        if (stage === 'core') {
+          const base = Number(day) === 1 ? MATH_SD_QUESTIONS : BIN_SD_QUESTIONS;
+          questionOrder = shuffleArray(base.map(q => q.id));
+        }
+        state.activeSession = {
+          username: student.username, studentName: formatStudentName(student.name), nipd: student.nipd || '', nisn: student.nisn,
+          kelas: student.kelas, session: student.session, room: student.room, day: Number(day), stage, questionOrder,
+          currentIndex: 0, answers: {}, flags: {},
+          coreAnswers: carriedCore ? carriedCore.answers : {},
+          coreStartedAt: carriedCore ? carriedCore.startedAt : new Date().toISOString(),
+          endTime: Date.now() + durMin * 60 * 1000,
+        };
+        state.pendingStudent = student; state.selectedExamDay = Number(day); state.view = 'exam';
+        markDayInProgress(student, day);
+        saveJSON(STORAGE_KEYS.ACTIVE_SESSION, state.activeSession);
+        isAdvancingStage = false;
+        renderApp(); startTimerLoop(); window.scrollTo({ top: 0, behavior: 'auto' });
+      }
+      function finalizeDayResult(ses) {
+        const day = Number(ses.day);
+        const dayKey = day === 1 ? 'day1' : 'day2';
+        const coreQuestions = day === 1 ? MATH_SD_QUESTIONS : BIN_SD_QUESTIONS;
+        const surveyItems = day === 1 ? SURVEI_KARAKTER : SULINGJAR_SISWA;
+        let correct = 0;
+        coreQuestions.forEach(q => { if (isCoreAnswerCorrect(q, ses.coreAnswers[q.id])) correct++; });
+        const score = Number(((correct / coreQuestions.length) * 100).toFixed(2));
+        const record = {
+          status: 'completed', day, subject: day === 1 ? 'Matematika' : 'Bahasa Indonesia',
+          correct, total: coreQuestions.length, score, category: getPusmendikCategory(score).label,
+          surveyAnswered: surveyItems.filter(it => typeof ses.answers[it.id] === 'number').length,
+          surveyTotal: surveyItems.length,
+          surveyDimAvg: computeDimensionAverages(surveyItems, ses.answers),
+          coreAnswers: { ...ses.coreAnswers }, surveyAnswers: { ...ses.answers },
+          startedAt: ses.coreStartedAt || new Date().toISOString(), finishedAt: new Date().toISOString(),
+          studentMeta: { username: ses.username, name: formatStudentName(ses.studentName), nipd: ses.nipd || '', nisn: ses.nisn, kelas: ses.kelas, session: ses.session, room: ses.room }
+        };
+        if (!state.results[ses.username]) state.results[ses.username] = {};
+        state.results[ses.username][dayKey] = record;
+        saveJSON(STORAGE_KEYS.RESULTS, state.results);
+        state.lastFinishedDay = day; state.activeSession = null;
+        removeStorageKey(STORAGE_KEYS.ACTIVE_SESSION); stopTimerLoop();
+        state.view = 'finish'; renderApp(); window.scrollTo({ top: 0, behavior: 'auto' });
+        showToast(`Simulasi Hari ke-${day} berhasil disimpan!`, 'success');
+      }
+      function advanceExamStage(fromUser = false) {
+        if (isAdvancingStage || !state.activeSession) return;
+        isAdvancingStage = true;
+        const ses = state.activeSession;
+        const student = state.pendingStudent || { username: ses.username, name: formatStudentName(ses.studentName), nipd: ses.nipd || '', nisn: ses.nisn, kelas: ses.kelas, session: ses.session, room: ses.room };
+        if (!fromUser) showToast('Waktu tahap habis. Melanjutkan otomatis...', 'warning');
+        if (ses.stage === 'latihan') startExamStage(student, ses.day, 'core', { answers: {}, startedAt: new Date().toISOString() });
+        else if (ses.stage === 'core') startExamStage(student, ses.day, 'survey', { answers: { ...ses.answers }, startedAt: ses.coreStartedAt || new Date().toISOString() });
+        else finalizeDayResult(ses);
+      }
+      function stopTimerLoop() { if (timerInterval) { clearInterval(timerInterval); timerInterval = null; } }
+      function updateTimerDisplay() {
+        if (state.view !== 'exam' || !state.activeSession) { stopTimerLoop(); return; }
+        const remaining = Math.floor((state.activeSession.endTime - Date.now()) / 1000);
+        const disp = document.getElementById('exam-timer-display');
+        const wrap = document.getElementById('exam-timer-wrap');
+        if (disp) disp.textContent = formatTimer(remaining);
+        if (wrap) wrap.classList.toggle('timer-warning', remaining <= 300);
+        if (remaining <= 0) advanceExamStage(false);
+      }
+      function startTimerLoop() { stopTimerLoop(); updateTimerDisplay(); timerInterval = setInterval(updateTimerDisplay, 1000); }
+
+      /* -----------------------------------------------------------------------
+       * 7. LOGO KABUPATEN BOGOR (TEGAR BERIMAN) — FORMAT SVG TAJAM
+       * ----------------------------------------------------------------------- */
+      function crestSvg(size = 'w-10 h-10') {
+        return `
+          <svg class="${size} shrink-0 drop-shadow-sm" viewBox="0 0 200 220" xmlns="http://www.w3.org/2000/svg" aria-label="Logo Kabupaten Bogor">
+            <!-- Perisai Luar Kuning -->
+            <path d="M18 14 H182 V128 C182 170 142 194 100 208 C58 194 18 170 18 128 Z" fill="#fef001" stroke="#111827" stroke-width="5" stroke-linejoin="round"/>
+            <!-- Segilima Hijau -->
+            <polygon points="100,26 168,75 142,148 58,148 32,75" fill="#008c45" stroke="#ffffff" stroke-width="4"/>
+            <polygon points="100,26 168,75 142,148 58,148 32,75" fill="none" stroke="#111827" stroke-width="1.8"/>
+            <!-- Lingkaran Hitam Tengah -->
+            <circle cx="100" cy="96" r="41" fill="#111827" stroke="#ffffff" stroke-width="2.5"/>
+            <!-- Segitiga Kuning Dalam (Gunung & Air) -->
+            <polygon points="100,60 132,115 68,115" fill="#fef001"/>
+            <!-- Puncak Gunung kecil -->
+            <polygon points="100,65 106,75 94,75" fill="#111827"/>
+            <!-- Gelombang Air -->
+            <path d="M72,107 Q78,103 84,107 T96,107 T108,107 T120,107 T128,107" fill="none" stroke="#111827" stroke-width="2"/>
+            <path d="M70,112 Q77,108 84,112 T98,112 T112,112 T126,112" fill="none" stroke="#111827" stroke-width="2"/>
+            <!-- Oval Putih & Kujang Hitam -->
+            <ellipse cx="100" cy="94" rx="13" ry="18" fill="#ffffff" stroke="#008c45" stroke-width="1.8" stroke-dasharray="3,2"/>
+            <path d="M99 81 C102 86 104 91 101 97 L102 106 L97 106 L98 96 C95 92 96 86 99 81 Z" fill="#111827"/>
+            <!-- Pita Kuta Udaya Wangsa -->
+            <path d="M72,126 Q100,136 128,126 L124,134 Q100,143 76,134 Z" fill="#fef001"/>
+            <text x="100" y="133" text-anchor="middle" fill="#111827" font-size="6.4" font-weight="800" font-family="Inter, Arial, sans-serif">KUTA UDAYA WANGSA</text>
+            <!-- Semboyan Dalam Lingkaran -->
+            <text x="100" y="122" text-anchor="middle" fill="#ffffff" font-size="8.2" font-weight="800" font-family="Inter, Arial, sans-serif">SAYAGA</text>
+            <text x="69" y="88" text-anchor="middle" fill="#ffffff" font-size="7.2" font-weight="800" font-family="Inter, Arial, sans-serif" transform="rotate(-58 69 88)">PRAYOGA</text>
+            <text x="131" y="88" text-anchor="middle" fill="#ffffff" font-size="7.2" font-weight="800" font-family="Inter, Arial, sans-serif" transform="rotate(58 131 88)">TOHAGA</text>
+            <!-- Tulisan Bawah Biru -->
+            <text x="100" y="176" text-anchor="middle" fill="#0038a8" font-size="11.5" font-weight="800" font-family="Inter, Arial, sans-serif" letter-spacing="0.4">TEGAR BERIMAN</text>
+          </svg>
+        `;
+      }
+
+      function renderCopyrightFooter() {
+        const school = escapeHtml(state.config.schoolName || SCHOOL_DEFAULT_NAME);
+        return `
+          <footer class="bg-white/95 text-slate-600 border-t border-slate-200 w-full py-3 px-4 mt-auto">
+            <div class="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-1 text-[11px] sm:text-xs text-center sm:text-left">
+              <div class="font-medium truncate max-w-full">Simulasi TKA &amp; Sulingjar SD/MI 2027 • <strong class="text-kemdik-900">${school}</strong></div>
+              <div class="font-semibold">&copy; 2027 <span class="text-kemdik-900">Uus Nursamsu</span> • All Rights Reserved</div>
+            </div>
+          </footer>
+        `;
+      }
+
+      /* -----------------------------------------------------------------------
+       * 8. VIEW: LOGIN
+       * ----------------------------------------------------------------------- */
+      function renderLoginView() {
+        const cfg = state.config;
+        return `
+          <div class="official-hero-bg text-white pb-24 sm:pb-28">
+            <header class="relative z-10 border-b border-white/15 bg-black/10 backdrop-blur-[2px]">
+              <div class="max-w-7xl mx-auto px-3 sm:px-6 py-3 flex items-center justify-between gap-2 sm:gap-3">
+                <div class="flex items-center gap-2.5 sm:gap-3 min-w-0">
+                  ${crestSvg('w-9 h-10 sm:w-10 sm:h-11')}
+                  <div class="min-w-0 leading-tight">
+                    <div class="text-[11px] sm:text-sm font-extrabold tracking-wide uppercase truncate">PUSMENDIK <span class="text-blue-200 font-semibold hidden sm:inline">| SIMULASI TKA SD</span></div>
+                    <div class="text-[10px] sm:text-xs text-amber-200 font-bold truncate">${escapeHtml(cfg.schoolName)}</div>
+                  </div>
+                </div>
+                <button type="button" id="btn-goto-proctor" class="shrink-0 inline-flex items-center gap-1.5 px-3 sm:px-3.5 py-2 rounded-full bg-white/15 hover:bg-white/25 border border-white/30 text-[11px] sm:text-xs font-bold min-h-[38px] transition">
+                  <span>Panel Proktor</span>
+                </button>
+              </div>
+            </header>
+
+            <div class="relative z-10 max-w-4xl mx-auto px-4 pt-6 sm:pt-8 text-center">
+              <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/15 border border-white/25 text-[11px] font-semibold mb-3">
+                <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+                <span>Simulasi TKA SD/MI 2027</span>
+              </div>
+              <h1 class="text-lg sm:text-2xl font-extrabold tracking-tight leading-snug">${escapeHtml(cfg.schoolName)}</h1>
+              <p class="text-[11px] sm:text-xs text-blue-100 mt-1">NPSN: ${escapeHtml(cfg.npsn)} • Total Peserta: <strong>${state.students.length} Siswa (Kelas 6)</strong></p>
+            </div>
+            <svg class="absolute bottom-0 left-0 w-full h-12 sm:h-16 text-[#f0f4f8]" viewBox="0 0 1440 80" preserveAspectRatio="none"><path fill="currentColor" d="M0,36 C360,85 1080,0 1440,48 L1440,80 L0,80 Z"></path></svg>
+          </div>
+
+          <main class="flex-1 bg-[#f0f4f8] px-3 sm:px-4 -mt-16 sm:-mt-20 pb-10 relative z-20 flex flex-col items-center">
+            <div class="w-full max-w-md bg-white rounded-2xl official-card border border-slate-200 overflow-hidden fade-in">
+              <div class="grid grid-cols-2 border-b border-slate-200 bg-slate-50">
+                <button type="button" id="tab-login-siswa" class="py-3.5 text-xs sm:text-sm font-bold border-b-2 transition ${state.loginTab === 'siswa' ? 'border-kemdik-600 text-kemdik-700 bg-white' : 'border-transparent text-slate-500'}">Login Peserta Didik</button>
+                <button type="button" id="tab-login-guru" class="py-3.5 text-xs sm:text-sm font-bold border-b-2 transition ${state.loginTab === 'guru' ? 'border-emerald-600 text-emerald-700 bg-white' : 'border-transparent text-slate-500'}">Sulingjar Guru / Kepsek</button>
+              </div>
+              ${state.loginTab === 'siswa' ? `
+                <div class="p-6 sm:p-7">
+                  <h2 class="text-xl font-bold text-slate-900">Selamat Datang</h2>
+                  <p class="text-xs sm:text-sm text-slate-500 mt-1 mb-5">Masukkan username dan password dari Kartu Login peserta.</p>
+                  <form id="form-student-login" class="space-y-4">
+                    <div>
+                      <label for="login-username" class="block text-xs font-bold text-slate-700 mb-1.5">Username</label>
+                      <input id="login-username" type="text" required placeholder="CONTOH: SD27-001" class="w-full px-4 py-3 rounded-lg border border-slate-300 text-sm font-semibold uppercase outline-none focus:border-kemdik-600" />
+                    </div>
+                    <div>
+                      <label for="login-password" class="block text-xs font-bold text-slate-700 mb-1.5">Password</label>
+                      <div class="flex items-center border border-slate-300 rounded-lg focus-within:border-kemdik-600 bg-white overflow-hidden">
+                        <input id="login-password" type="password" required placeholder="Masukkan password" class="w-full px-4 py-3 text-sm font-semibold outline-none bg-transparent" />
+                        <button type="button" id="btn-toggle-pass" class="px-3 text-xs font-bold text-slate-500 hover:text-slate-800">Lihat</button>
+                      </div>
+                    </div>
+                    <button type="submit" class="w-full py-3 rounded-full bg-kemdik-600 hover:bg-kemdik-700 text-white font-bold text-sm shadow-md min-h-[46px] transition">Login</button>
+                  </form>
+                  <p class="text-[11px] text-slate-500 text-center mt-4">Token ujian diumumkan oleh Pengawas / Proktor saat sesi dimulai.</p>
+                </div>
+              ` : `
+                <div class="p-6 sm:p-7 space-y-4">
+                  <h2 class="text-xl font-bold text-slate-900">Sulingjar Pendidik</h2>
+                  <select id="guru-role-select" class="w-full px-3.5 py-3 rounded-lg border border-slate-300 bg-white text-sm font-semibold">
+                    <option value="Guru Kelas">Guru Kelas</option>
+                    <option value="Guru Mata Pelajaran">Guru Mata Pelajaran</option>
+                    <option value="Kepala Sekolah">Kepala Sekolah</option>
+                  </select>
+                  <input id="guru-name-input" type="text" placeholder="Nama (boleh dikosongkan / anonim)" class="w-full px-3.5 py-3 rounded-lg border border-slate-300 text-sm" />
+                  <button type="button" id="btn-start-guru-sulingjar" class="w-full py-3 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm shadow-md min-h-[46px]">Mulai Sulingjar (${SULINGJAR_GURU.length} Butir)</button>
+                </div>
+              `}
+            </div>
+          </main>
+          ${renderCopyrightFooter()}
+        `;
+      }
+
+      /* -----------------------------------------------------------------------
+       * 9. VIEW: KONFIRMASI & TOKEN
+       * ----------------------------------------------------------------------- */
+      function renderConfirmView() {
+        const s = state.pendingStudent;
+        if (!s) { state.view = 'login'; return renderLoginView(); }
+        const cfg = state.config;
+        const r = state.results[s.username] || {};
+        return `
+          <header class="official-hero-bg text-white shadow">
+            <div class="relative z-10 max-w-5xl mx-auto px-3 sm:px-5 py-3 flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2.5 min-w-0">
+                ${crestSvg('w-8 h-9')}
+                <div class="leading-tight min-w-0">
+                  <div class="text-xs sm:text-sm font-extrabold uppercase truncate">Konfirmasi Data Peserta</div>
+                  <div class="text-[10px] text-amber-200 font-bold truncate">${escapeHtml(cfg.schoolName)}</div>
+                </div>
+              </div>
+              <button type="button" id="btn-confirm-logout" class="px-3.5 py-2 rounded-full bg-white/15 border border-white/30 text-xs font-bold">Logout</button>
+            </div>
+          </header>
+          <main class="flex-1 bg-[#f0f4f8] max-w-5xl w-full mx-auto px-3 sm:px-5 py-6">
+            <div class="grid grid-cols-1 md:grid-cols-12 gap-5 items-start">
+              <div class="md:col-span-5 bg-white rounded-2xl official-card border border-slate-200 p-5 space-y-2.5 text-xs sm:text-sm">
+                <div class="font-extrabold text-kemdik-900 border-b pb-2">Biodata Peserta</div>
+                <div><div class="text-[11px] text-slate-500">Username</div><div class="font-mono font-extrabold text-kemdik-900">${escapeHtml(s.username)}</div></div>
+                <div><div class="text-[11px] text-slate-500">Nama Peserta</div><div class="font-bold uppercase">${escapeHtml(formatStudentName(s.name))}</div></div>
+                <div><div class="text-[11px] text-slate-500">NIS / NISN</div><div class="font-mono font-semibold">${escapeHtml(s.nipd)} / ${escapeHtml(s.nisn)}</div></div>
+                <div><div class="text-[11px] text-slate-500">Sesi</div><div class="font-semibold">Sesi ${s.session} (${getSessionTimeRange(s.session)})</div></div>
+              </div>
+              <form id="form-confirm-token" class="md:col-span-7 bg-white rounded-2xl official-card border border-slate-200 p-5 space-y-4">
+                <div class="font-extrabold text-kemdik-900 text-sm">Pilih Agenda &amp; Masukkan Token</div>
+                <label class="block p-3.5 rounded-xl border-2 ${state.selectedExamDay === 1 ? 'border-kemdik-600 bg-blue-50' : 'border-slate-200'} cursor-pointer">
+                  <div class="flex items-center gap-2.5"><input type="radio" name="exam_day" value="1" ${state.selectedExamDay === 1 ? 'checked' : ''} class="accent-kemdik-600" /><span class="font-bold text-sm">Hari 1: Matematika &amp; Survei Karakter ${r.day1?.status === 'completed' ? '(Selesai)' : ''}</span></div>
+                </label>
+                <label class="block p-3.5 rounded-xl border-2 ${state.selectedExamDay === 2 ? 'border-emerald-600 bg-emerald-50' : 'border-slate-200'} cursor-pointer">
+                  <div class="flex items-center gap-2.5"><input type="radio" name="exam_day" value="2" ${state.selectedExamDay === 2 ? 'checked' : ''} class="accent-emerald-600" /><span class="font-bold text-sm">Hari 2: Bahasa Indonesia &amp; Sulingjar ${r.day2?.status === 'completed' ? '(Selesai)' : ''}</span></div>
+                </label>
+                <div>
+                  <label class="block text-xs font-bold text-slate-700 mb-1">Token Ujian</label>
+                  <input id="input-token" type="text" required maxlength="10" placeholder="TOKEN DARI PENGAWAS" class="w-full px-4 py-3 rounded-lg border border-slate-300 font-mono text-base font-extrabold tracking-[0.2em] uppercase text-center" />
+                </div>
+                <button type="submit" class="w-full py-3 rounded-full bg-kemdik-600 hover:bg-kemdik-700 text-white font-bold text-sm shadow-md min-h-[46px]">Submit &amp; Mulai Simulasi</button>
+              </form>
+            </div>
+          </main>
+          ${renderCopyrightFooter()}
+        `;
+      }
+
+      /* -----------------------------------------------------------------------
+       * 10. VIEW: RUANG UJIAN
+       * ----------------------------------------------------------------------- */
+      function renderExamView() {
+        const ses = state.activeSession;
+        if (!ses) { state.view = 'login'; return renderLoginView(); }
+        const questions = getStageQuestions(ses.day, ses.stage);
+        const total = questions.length;
+        const idx = Math.min(Math.max(0, ses.currentIndex), total - 1);
+        ses.currentIndex = idx;
+        const q = questions[idx];
+        const ans = ses.answers[q.id];
+        const isFlagged = Boolean(ses.flags[q.id]);
+        const isLast = idx === total - 1;
+        const stageLabel = getStageLabel(ses.day, ses.stage);
+        const answeredCount = questions.filter(it => isQuestionAnswered(it, ses.answers[it.id])).length;
+        const remaining = Math.floor((ses.endTime - Date.now()) / 1000);
+        const fontClass = state.examFontSize === 'sm' ? 'exam-font-sm' : state.examFontSize === 'lg' ? 'exam-font-lg' : 'exam-font-md';
+
+        let answerAreaHtml = '';
+        if (q.type === 'pg') {
+          answerAreaHtml = `<div class="mt-4 space-y-2.5">${q.options.map((opt, oi) => {
+            const sel = ans === oi;
+            return `<button type="button" data-action="select-pg" data-val="${oi}" class="w-full text-left p-3.5 rounded-xl border-2 flex items-start gap-3 min-h-[48px] ${sel ? 'border-kemdik-600 bg-blue-50 font-semibold' : 'border-slate-200 bg-white'}"><span class="w-7 h-7 rounded-full border-2 flex items-center justify-center text-xs font-extrabold shrink-0 ${sel ? 'border-kemdik-600 bg-kemdik-600 text-white' : 'border-slate-400'}">${String.fromCharCode(65 + oi)}</span><span class="flex-1 pt-0.5">${escapeHtml(opt)}</span></button>`;
+          }).join('')}</div>`;
+        } else if (q.type === 'pgk_multi') {
+          const arr = Array.isArray(ans) ? ans : [];
+          answerAreaHtml = `<div class="mt-3 text-[11px] font-bold text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-3 py-1.5 inline-block">Pilih lebih dari satu jawaban benar</div><div class="mt-3 space-y-2.5">${q.options.map((opt, oi) => {
+            const chk = arr.includes(oi);
+            return `<button type="button" data-action="toggle-multi" data-val="${oi}" class="w-full text-left p-3.5 rounded-xl border-2 flex items-start gap-3 min-h-[48px] ${chk ? 'border-kemdik-600 bg-blue-50 font-semibold' : 'border-slate-200 bg-white'}"><span class="w-6 h-6 rounded border-2 flex items-center justify-center text-xs font-extrabold shrink-0 ${chk ? 'border-kemdik-600 bg-kemdik-600 text-white' : 'border-slate-400 text-transparent'}">✓</span><span class="flex-1 pt-0.5">${escapeHtml(opt)}</span></button>`;
+          }).join('')}</div>`;
+        } else if (q.type === 'pgk_tf') {
+          const arr = Array.isArray(ans) ? ans : new Array(q.statements.length).fill('');
+          answerAreaHtml = `<div class="mt-4 overflow-x-auto border border-slate-200 rounded-xl"><table class="w-full text-left border-collapse min-w-[300px]"><thead class="bg-slate-100 text-xs uppercase"><tr><th class="p-3">Pernyataan</th><th class="p-3 text-center w-20">Benar</th><th class="p-3 text-center w-20">Salah</th></tr></thead><tbody class="divide-y divide-slate-200 bg-white">${q.statements.map((stmt, si) => `<tr><td class="p-3">${escapeHtml(stmt)}</td><td class="p-2 text-center"><button type="button" data-action="set-tf" data-stmt="${si}" data-val="T" class="w-14 py-2 rounded-lg border-2 text-xs font-extrabold ${arr[si] === 'T' ? 'border-emerald-600 bg-emerald-600 text-white' : 'border-slate-300 bg-slate-50'}">B</button></td><td class="p-2 text-center"><button type="button" data-action="set-tf" data-stmt="${si}" data-val="F" class="w-14 py-2 rounded-lg border-2 text-xs font-extrabold ${arr[si] === 'F' ? 'border-rose-600 bg-rose-600 text-white' : 'border-slate-300 bg-slate-50'}">S</button></td></tr>`).join('')}</tbody></table></div>`;
+        } else if (q.type === 'isian') {
+          answerAreaHtml = `<div class="mt-4 max-w-md"><input id="input-isian" type="text" value="${escapeHtml(ans || '')}" placeholder="${escapeHtml(q.placeholder || 'Ketik jawaban...')}" class="w-full px-4 py-3 rounded-xl border-2 border-slate-300 font-bold text-base" /></div>`;
+        } else if (q.type === 'likert') {
+          answerAreaHtml = `<div class="mt-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">${q.options.map((lbl, oi) => {
+            const v = oi + 1;
+            return `<button type="button" data-action="select-likert" data-val="${v}" class="p-3.5 rounded-xl border-2 text-left sm:text-center min-h-[52px] ${ans === v ? 'border-emerald-600 bg-emerald-50 font-bold' : 'border-slate-200 bg-slate-50'}">${v}. ${escapeHtml(lbl)}</button>`;
+          }).join('')}</div>`;
+        }
+
+        return `
+          <header class="sticky top-0 z-20">
+            <div class="official-hero-bg text-white">
+              <div class="relative z-10 max-w-7xl mx-auto px-3 sm:px-5 py-2.5 flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2.5 min-w-0">${crestSvg('w-7 h-8')}<div class="min-w-0 leading-tight"><div class="text-[11px] sm:text-xs font-extrabold uppercase truncate">${escapeHtml(state.config.schoolName)}</div><div class="text-[10px] text-blue-100 truncate">${escapeHtml(stageLabel)}</div></div></div>
+                <div class="text-right shrink-0 hidden sm:block leading-tight"><div class="text-xs font-bold uppercase">${escapeHtml(formatStudentName(ses.studentName))}</div><div class="text-[10px] font-mono text-amber-200">${escapeHtml(ses.username)} • Sesi ${ses.session}</div></div>
+              </div>
+            </div>
+            <div class="official-cbt-bar">
+              <div class="max-w-7xl mx-auto px-3 sm:px-5 py-2 flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2"><span class="inline-flex items-center justify-center min-w-[2rem] h-7 px-2 rounded bg-kemdik-700 text-white font-extrabold text-xs">${idx + 1}</span><span class="text-[11px] text-slate-500">/${total}</span></div>
+                <div class="flex items-center gap-2">
+                  <div id="exam-timer-wrap" class="px-2.5 py-1 rounded-full bg-white border border-slate-300 font-mono font-bold text-xs ${remaining <= 300 ? 'timer-warning' : ''}"><span id="exam-timer-display">${formatTimer(remaining)}</span></div>
+                  <button type="button" id="btn-open-qlist" class="px-3 py-1.5 rounded-full bg-kemdik-600 text-white text-xs font-bold">Daftar (${answeredCount}/${total})</button>
+                </div>
+              </div>
+              <div class="w-full h-1 bg-slate-200"><div id="exam-progress-bar" class="h-1 bg-kemdik-600" style="width:${Math.round((answeredCount / total) * 100)}%"></div></div>
+            </div>
+          </header>
+          <main class="flex-1 bg-[#f0f4f8] max-w-7xl w-full mx-auto px-2.5 sm:px-5 py-3 flex flex-col gap-3">
+            <div class="bg-white rounded-xl border border-slate-300 shadow-sm overflow-hidden flex-1 flex flex-col">
+              <div class="px-4 py-2 bg-slate-50 border-b flex items-center justify-between text-[11px]">
+                <span class="font-bold text-kemdik-900">${escapeHtml(q.domain || stageLabel)}</span>
+                ${ses.stage === 'latihan' && state.config.allowSkipLatihan ? `<button type="button" id="btn-skip-latihan" class="px-2.5 py-1 rounded-full bg-amber-100 text-amber-900 border border-amber-300 font-bold">Lewati Latihan →</button>` : ''}
+              </div>
+              <div class="p-4 sm:p-6 flex-1 ${fontClass} ${q.stimulus ? 'grid grid-cols-1 lg:grid-cols-12 gap-5 items-start' : ''}">
+                ${q.stimulus ? `<div class="lg:col-span-5 lg:border-r lg:pr-5">${q.stimulus}</div>` : ''}
+                <div class="${q.stimulus ? 'lg:col-span-7' : 'max-w-4xl'}"><div class="font-medium text-slate-900">${q.question}</div>${answerAreaHtml}</div>
+              </div>
+              <div class="px-3.5 sm:px-6 py-3.5 bg-slate-50 border-t grid grid-cols-2 sm:flex sm:items-center sm:justify-between gap-2.5">
+                <button type="button" id="btn-prev-q" ${idx === 0 ? 'disabled' : ''} class="px-4 py-2.5 rounded-full font-bold text-xs sm:text-sm min-h-[44px] ${idx === 0 ? 'bg-slate-200 text-slate-400' : 'bg-[#dc3545] text-white'}">← Sebelumnya</button>
+                ${ses.stage !== 'survey' ? `<button type="button" id="btn-flag-q" class="order-3 col-span-2 sm:order-2 px-5 py-2.5 rounded-full font-bold text-xs sm:text-sm min-h-[44px] ${isFlagged ? 'bg-amber-500 text-white' : 'bg-[#ffc107] text-slate-900'}">Ragu-ragu</button>` : ''}
+                ${isLast
+                  ? `<button type="button" id="btn-finish-stage" class="order-2 sm:order-3 px-4 py-2.5 rounded-full bg-emerald-600 text-white font-bold text-xs sm:text-sm min-h-[44px]">${ses.stage === 'latihan' ? 'Lanjut Inti' : ses.stage === 'core' ? 'Ke Survei' : 'Selesai Tes'} ✓</button>`
+                  : `<button type="button" id="btn-next-q" class="order-2 sm:order-3 px-4 py-2.5 rounded-full bg-kemdik-600 text-white font-bold text-xs sm:text-sm min-h-[44px]">Berikutnya →</button>`
+                }
+              </div>
+            </div>
+          </main>
+          ${renderCopyrightFooter()}
+        `;
+      }
+
+      /* -----------------------------------------------------------------------
+       * 11. VIEW: SELESAI
+       * ----------------------------------------------------------------------- */
+      function renderFinishView() {
+        const s = state.pendingStudent;
+        const day = state.lastFinishedDay || 1;
+        const rec = s && state.results[s.username]?.[day === 1 ? 'day1' : 'day2'];
+        if (!s || !rec) { state.view = 'login'; return renderLoginView(); }
+        const cat = getPusmendikCategory(rec.score);
+        return `
+          <header class="official-hero-bg text-white shadow"><div class="relative z-10 max-w-5xl mx-auto px-4 py-3 flex items-center gap-3">${crestSvg('w-8 h-9')}<div class="text-xs sm:text-sm font-extrabold uppercase">Tes Selesai — ${escapeHtml(state.config.schoolName)}</div></div></header>
+          <main class="flex-1 bg-[#f0f4f8] flex items-center justify-center p-4">
+            <div class="w-full max-w-xl bg-white rounded-2xl official-card border p-6 sm:p-8 text-center space-y-5">
+              <h2 class="text-2xl font-bold text-slate-900">Terima Kasih, ${escapeHtml(formatStudentName(s.name))}!</h2>
+              ${state.config.showScoreToStudent ? `
+                <div class="grid grid-cols-3 gap-3 text-center">
+                  <div class="bg-blue-50 border border-blue-200 rounded-xl p-3"><div class="text-[11px] font-bold text-blue-700">SKOR</div><div class="text-2xl font-extrabold text-kemdik-900">${formatScoreID(rec.score)}</div></div>
+                  <div class="bg-slate-50 border rounded-xl p-3 flex items-center justify-center"><span class="px-2.5 py-1 rounded-full text-xs font-extrabold ${cat.cls}">${cat.label}</span></div>
+                  <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-3"><div class="text-[11px] font-bold text-emerald-700">SURVEI</div><div class="text-xl font-extrabold text-emerald-800">${rec.surveyAnswered}/${rec.surveyTotal}</div></div>
+                </div>` : ''}
+              <div class="flex flex-col sm:flex-row gap-2.5 justify-center">
+                <button type="button" id="btn-download-student-json" class="px-5 py-3 rounded-full bg-amber-500 hover:bg-amber-600 text-white font-bold text-sm">Unduh File Hasil (.json)</button>
+                <button type="button" id="btn-finish-another-day" class="px-5 py-3 rounded-full bg-kemdik-600 text-white font-bold text-sm">Kembali ke Konfirmasi</button>
+                <button type="button" id="btn-finish-logout" class="px-5 py-3 rounded-full border bg-white text-slate-800 font-bold text-sm">Logout</button>
+              </div>
+            </div>
+          </main>
+          ${renderCopyrightFooter()}
+        `;
+      }
+
+      /* -----------------------------------------------------------------------
+       * 12. VIEW: SULINGJAR GURU & LOGIN PROKTOR
+       * ----------------------------------------------------------------------- */
+      function renderGuruSulingjarView() {
+        const gf = state.guruForm;
+        const filled = SULINGJAR_GURU.filter(it => typeof gf.answers[it.id] === 'number').length;
+        return `
+          <header class="official-hero-bg text-white shadow"><div class="relative z-10 max-w-4xl mx-auto px-4 py-3 flex items-center justify-between"><div class="flex items-center gap-2.5">${crestSvg('w-8 h-9')}<div class="text-xs sm:text-sm font-extrabold">Sulingjar Pendidik SD</div></div><button type="button" id="btn-guru-back" class="px-3 py-1.5 rounded-full bg-white/15 border text-xs font-bold">Kembali</button></div></header>
+          <main class="flex-1 bg-[#f0f4f8] max-w-4xl mx-auto w-full p-4 space-y-3">
+            <div class="bg-white rounded-xl border p-3 flex justify-between text-xs font-bold"><span>${escapeHtml(gf.role)} (${escapeHtml(gf.name || 'Anonim')})</span><span class="text-emerald-700">${filled}/${SULINGJAR_GURU.length}</span></div>
+            ${SULINGJAR_GURU.map((item, i) => `
+              <div class="bg-white rounded-xl border p-4 space-y-2">
+                <div class="text-xs font-bold text-kemdik-700">#${i + 1} • ${escapeHtml(item.dim)}</div>
+                <p class="text-sm font-medium text-slate-900">${escapeHtml(item.text)}</p>
+                <div class="grid grid-cols-2 lg:grid-cols-4 gap-2">${LIKERT_SULINGJAR.map((lbl, li) => `<button type="button" data-guru-q="${item.id}" data-guru-v="${li + 1}" class="p-2 rounded-lg border-2 text-xs font-semibold ${gf.answers[item.id] === li + 1 ? 'border-emerald-600 bg-emerald-50 text-emerald-900' : 'border-slate-200 bg-slate-50'}">${li + 1}. ${escapeHtml(lbl)}</button>`).join('')}</div>
+              </div>`).join('')}
+            <div class="flex justify-end"><button type="button" id="btn-submit-guru-sulingjar" class="px-6 py-3 rounded-full bg-emerald-600 text-white font-bold text-sm">Kirim Sulingjar</button></div>
+          </main>
+          ${renderCopyrightFooter()}
+        `;
+      }
+
+      function renderProctorLoginView() {
+        return `
+          <div class="official-hero-bg text-white pb-20"><header class="relative z-10 max-w-5xl mx-auto px-4 py-3 flex justify-between items-center"><div class="flex items-center gap-2.5">${crestSvg('w-8 h-9')}<div class="font-extrabold text-sm">Panel Proktor SD</div></div><button type="button" id="btn-back-login" class="px-3.5 py-2 rounded-full bg-white/15 border text-xs font-bold">← Siswa</button></header></div>
+          <main class="flex-1 bg-[#f0f4f8] flex items-start justify-center px-4 -mt-14 pb-10 relative z-20">
+            <form id="form-proctor-login" class="w-full max-w-md bg-white rounded-2xl official-card border p-6 space-y-4">
+              <h2 class="text-xl font-bold text-slate-900">Verifikasi Proktor</h2>
+              <input id="proctor-pin-input" type="password" required placeholder="Masukkan PIN Proktor" class="w-full px-4 py-3 rounded-lg border border-slate-300 text-sm font-semibold" />
+              <button type="submit" class="w-full py-3 rounded-full bg-kemdik-600 text-white font-bold text-sm">Masuk Panel Proktor</button>
+              <div class="text-[11px] text-slate-500">PIN bawaan: <span class="font-mono font-bold text-slate-800">PROKTOR2027</span></div>
+            </form>
+          </main>
+          ${renderCopyrightFooter()}
+        `;
+      }
+
+      /* -----------------------------------------------------------------------
+       * 13. DASHBOARD PROKTOR, CETAK KARTU LOGIN & BERITA ACARA RESMI
+       * ----------------------------------------------------------------------- */
+      function computeStats() {
+        let d1Done = 0, d2Done = 0; const mtk = [], bin = [];
+        state.students.forEach(s => {
+          const r = state.results[s.username] || {};
+          if (r.day1?.status === 'completed') { d1Done++; mtk.push(Number(r.day1.score)); }
+          if (r.day2?.status === 'completed') { d2Done++; bin.push(Number(r.day2.score)); }
+        });
+        const avg = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : null;
+        return { total: state.students.length, d1Done, d2Done, avgMtk: avg(mtk), avgBin: avg(bin), guruCount: state.guruSulingjar.length };
+      }
+
+      function renderProctorView() {
+        const cfg = state.config;
+        const st = computeStats();
+        const tabs = [
+          { id: 'overview', label: 'Ringkasan & Token' },
+          { id: 'students', label: `Peserta (${st.total})` },
+          { id: 'results', label: 'Rekap & Cetak' },
+          { id: 'settings', label: 'Pengaturan' }
+        ];
+        let body = '';
+        if (state.proctorTab === 'overview') {
+          body = `
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-5">
+              <div class="bg-white rounded-2xl border p-4"><div class="text-[11px] font-bold text-slate-500">TOTAL SISWA</div><div class="text-3xl font-extrabold text-kemdik-900">${st.total}</div></div>
+              <div class="bg-white rounded-2xl border p-4"><div class="text-[11px] font-bold text-slate-500">SELESAI H1</div><div class="text-3xl font-extrabold text-blue-700">${st.d1Done}</div></div>
+              <div class="bg-white rounded-2xl border p-4"><div class="text-[11px] font-bold text-slate-500">SELESAI H2</div><div class="text-3xl font-extrabold text-emerald-700">${st.d2Done}</div></div>
+              <div class="bg-white rounded-2xl border p-4"><div class="text-[11px] font-bold text-slate-500">SULINGJAR GURU</div><div class="text-3xl font-extrabold text-indigo-700">${st.guruCount}</div></div>
+            </div>
+            <div class="bg-white rounded-2xl border p-5 space-y-4">
+              <div class="flex flex-wrap items-center justify-between gap-3">
+                <div><div class="text-xs text-slate-500">Token Universal (Semua Sesi &amp; Hari)</div><div class="font-mono text-3xl font-extrabold text-kemdik-900 tracking-widest">${escapeHtml(cfg.activeToken)}</div></div>
+                <div class="flex flex-wrap gap-2">
+                  <button type="button" id="btn-copy-token" class="px-4 py-2 rounded-xl bg-kemdik-600 text-white text-xs font-bold">Salin Token</button>
+                  <button type="button" id="btn-print-cards" class="px-4 py-2 rounded-xl bg-slate-800 text-white text-xs font-bold">Cetak Kartu Login</button>
+                  <button type="button" id="btn-print-ba" class="px-4 py-2 rounded-xl bg-kemdik-900 text-white text-xs font-bold">Cetak Berita Acara</button>
+                  <button type="button" id="btn-merge-json" class="px-4 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold">Gabung File Hasil (.json)</button>
+                </div>
+              </div>
+            </div>`;
+        } else if (state.proctorTab === 'students') {
+          body = `
+            <div class="bg-white rounded-2xl border overflow-hidden">
+              <div class="p-4 border-b flex justify-between items-center"><h3 class="font-extrabold">Daftar Peserta SD (${st.total})</h3><button type="button" id="btn-print-cards" class="px-3.5 py-2 rounded-xl bg-slate-800 text-white text-xs font-bold">Cetak Kartu</button></div>
+              <div class="overflow-x-auto"><table class="w-full text-left border-collapse text-xs min-w-[680px]">
+                <thead class="bg-slate-100 uppercase"><tr><th class="p-3">No</th><th class="p-3">Username / Pass</th><th class="p-3">Nama Peserta</th><th class="p-3">NIS / NISN</th><th class="p-3">Sesi</th><th class="p-3">TTL</th></tr></thead>
+                <tbody class="divide-y">${state.students.map((s, i) => `<tr><td class="p-3">${i + 1}</td><td class="p-3 font-mono font-bold">${escapeHtml(s.username)} / ${escapeHtml(s.password)}</td><td class="p-3 font-semibold uppercase">${escapeHtml(s.name)}</td><td class="p-3 font-mono">${escapeHtml(s.nipd)} / ${escapeHtml(s.nisn)}</td><td class="p-3 font-bold">Sesi ${s.session}</td><td class="p-3">${escapeHtml(s.ttl || '-')}</td></tr>`).join('')}</tbody>
+              </table></div>
+            </div>`;
+        } else if (state.proctorTab === 'results') {
+          body = `
+            <div class="bg-white rounded-2xl border overflow-hidden">
+              <div class="p-4 border-b flex flex-wrap justify-between gap-2"><h3 class="font-extrabold">Rekap Nilai</h3><div class="flex gap-2"><button type="button" id="btn-merge-json" class="px-3.5 py-2 rounded-xl bg-amber-500 text-white text-xs font-bold">Gabung .json</button><button type="button" id="btn-export-csv" class="px-3.5 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold">Ekspor Excel (CSV)</button><button type="button" id="btn-print-ba" class="px-3.5 py-2 rounded-xl bg-kemdik-900 text-white text-xs font-bold">Berita Acara</button></div></div>
+              <div class="overflow-x-auto"><table class="w-full text-left border-collapse text-xs min-w-[680px]">
+                <thead class="bg-slate-100 uppercase"><tr><th class="p-3">Username</th><th class="p-3">Nama Peserta</th><th class="p-3">Sesi</th><th class="p-3 text-center">MTK (H1)</th><th class="p-3 text-center">B.Ind (H2)</th></tr></thead>
+                <tbody class="divide-y">${state.students.map(s => { const r = state.results[s.username] || {}; return `<tr><td class="p-3 font-mono font-bold">${escapeHtml(s.username)}</td><td class="p-3 font-semibold uppercase">${escapeHtml(s.name)}</td><td class="p-3">Sesi ${s.session}</td><td class="p-3 text-center font-bold">${r.day1?.status === 'completed' ? formatScoreID(r.day1.score) : '-'}</td><td class="p-3 text-center font-bold">${r.day2?.status === 'completed' ? formatScoreID(r.day2.score) : '-'}</td></tr>`; }).join('')}</tbody>
+              </table></div>
+            </div>`;
+        } else {
+          body = `
+            <form id="form-proctor-settings" class="bg-white rounded-2xl border p-5 space-y-4 text-xs sm:text-sm">
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                <div><label class="font-bold block mb-1">Nama Sekolah</label><input name="schoolName" value="${escapeHtml(cfg.schoolName)}" class="w-full px-3 py-2 rounded-xl border" /></div>
+                <div><label class="font-bold block mb-1">NPSN</label><input name="npsn" value="${escapeHtml(cfg.npsn)}" class="w-full px-3 py-2 rounded-xl border font-mono" /></div>
+                <div><label class="font-bold block mb-1">Kepala Sekolah</label><input name="headmasterName" value="${escapeHtml(cfg.headmasterName)}" class="w-full px-3 py-2 rounded-xl border" /></div>
+                <div><label class="font-bold block mb-1">NIP Kepala Sekolah</label><input name="headmasterNip" value="${escapeHtml(cfg.headmasterNip)}" class="w-full px-3 py-2 rounded-xl border font-mono" /></div>
+                <div><label class="font-bold block mb-1">Proktor</label><input name="proctorName" value="${escapeHtml(cfg.proctorName)}" class="w-full px-3 py-2 rounded-xl border" /></div>
+                <div><label class="font-bold block mb-1">NIP Proktor</label><input name="proctorNip" value="${escapeHtml(cfg.proctorNip)}" class="w-full px-3 py-2 rounded-xl border font-mono" /></div>
+                <div><label class="font-bold block mb-1">Pengawas Ruang</label><input name="supervisorName" value="${escapeHtml(cfg.supervisorName)}" class="w-full px-3 py-2 rounded-xl border" /></div>
+                <div><label class="font-bold block mb-1">NIP Pengawas Ruang</label><input name="supervisorNip" value="${escapeHtml(cfg.supervisorNip)}" class="w-full px-3 py-2 rounded-xl border font-mono" /></div>
+              </div>
+              <button type="submit" class="px-6 py-2.5 rounded-xl bg-kemdik-700 text-white font-bold">Simpan Pengaturan</button>
+            </form>`;
+        }
+        return `
+          <header class="official-hero-bg text-white shadow-md sticky top-0 z-20">
+            <div class="relative z-10 max-w-7xl mx-auto px-4 py-3 flex justify-between items-center"><div class="flex items-center gap-2.5">${crestSvg('w-8 h-9')}<div class="text-xs sm:text-sm font-bold">${escapeHtml(cfg.schoolName)} (${escapeHtml(cfg.npsn)})</div></div><button type="button" id="btn-proctor-logout" class="px-3 py-1.5 rounded-full bg-white/15 border text-xs font-bold">Keluar</button></div>
+            <div class="relative z-10 max-w-7xl mx-auto px-4 flex gap-1 overflow-x-auto">${tabs.map(t => `<button type="button" data-ptab="${t.id}" class="px-4 py-2.5 text-xs font-bold rounded-t-xl ${state.proctorTab === t.id ? 'bg-[#f0f4f8] text-kemdik-950' : 'text-blue-100'}">${t.label}</button>`).join('')}</div>
+          </header>
+          <main class="flex-1 bg-[#f0f4f8] max-w-7xl w-full mx-auto p-4">${body}</main>
+          <input id="hidden-merge-input" type="file" accept=".json" multiple class="hidden" />
+          ${renderCopyrightFooter()}
+        `;
+      }
+
+      function printStudentCards() {
+        const cfg = state.config;
+        const area = document.getElementById('print-area');
+        if (!area) return;
+        const cards = state.students.map(s => `
+          <div class="avoid-break border-2 border-slate-900 bg-white text-[11px] leading-snug p-3">
+            <div class="flex items-center gap-2.5 border-b-2 border-slate-900 pb-1.5 mb-2">
+              ${crestSvg('w-12 h-13 shrink-0')}
+              <div class="flex-1 text-center pr-2">
+                <div class="font-extrabold text-[11px] uppercase">KARTU LOGIN SIMULASI</div>
+                <div class="font-extrabold text-[11px] uppercase">TES KEMAMPUAN AKADEMIK SD/MI</div>
+                <div class="font-extrabold text-[11px] uppercase">TAHUN 2027</div>
+                <div class="font-bold text-[10px] text-slate-800 mt-0.5">${escapeHtml(cfg.schoolName)}</div>
+              </div>
+            </div>
+            <table class="w-full text-[11px] text-slate-900">
+              <tr><td class="w-28 py-0.5 font-semibold">Nama Peserta</td><td class="font-bold uppercase py-0.5">: ${escapeHtml(formatStudentName(s.name))}</td></tr>
+              <tr><td class="py-0.5 font-semibold">NISN</td><td class="font-mono font-semibold py-0.5">: ${escapeHtml(s.nisn)}</td></tr>
+              <tr><td class="py-0.5 font-semibold">Username</td><td class="font-mono font-extrabold text-xs py-0.5">: ${escapeHtml(s.username)}</td></tr>
+              <tr><td class="py-0.5 font-semibold">Password</td><td class="font-mono font-extrabold text-xs py-0.5">: ${escapeHtml(s.password)}</td></tr>
+              <tr><td class="py-0.5 font-semibold">Sesi</td><td class="font-bold py-0.5">: Sesi ${s.session} (${getSessionTimeRange(s.session)})</td></tr>
+            </table>
+          </div>`).join('');
+        area.innerHTML = `<div class="p-4"><div class="grid grid-cols-2 gap-3">${cards}</div><div class="print-copyright">&copy; 2027 Uus Nursamsu • ${escapeHtml(cfg.schoolName)} (NPSN: ${escapeHtml(cfg.npsn)})</div></div>`;
+        setTimeout(() => { try { window.print(); } catch (e) {} }, 120);
+      }
+
+      function printBeritaAcara() {
+        const cfg = state.config;
+        const st = computeStats();
+        const area = document.getElementById('print-area');
+        if (!area) return;
+        area.innerHTML = `
+          <div class="p-8 text-slate-900 text-xs leading-relaxed max-w-[820px] mx-auto font-serif">
+            <div class="text-center border-b-4 border-double border-slate-900 pb-3 mb-5">
+              <div class="text-sm font-bold uppercase">BERITA ACARA PELAKSANAAN</div>
+              <div class="text-base font-extrabold uppercase">SIMULASI TKA &amp; SULINGJAR SD/MI TAHUN 2027</div>
+              <div class="text-xs mt-0.5">${escapeHtml(cfg.schoolName)} — NPSN: ${escapeHtml(cfg.npsn)}</div>
+            </div>
+            <table class="w-full mb-4 text-xs">
+              <tr><td class="w-48 py-1">Satuan Pendidikan</td><td>: <strong>${escapeHtml(cfg.schoolName)}</strong></td></tr>
+              <tr><td class="py-1">NPSN</td><td>: ${escapeHtml(cfg.npsn)}</td></tr>
+              <tr><td class="py-1">Peserta Terdaftar</td><td>: ${st.total} siswa (Sesi 1: 12 • Sesi 2: 12)</td></tr>
+            </table>
+            <p class="mb-6">Simulasi Hari 1 selesai: <strong>${st.d1Done}/${st.total}</strong> siswa. Simulasi Hari 2 selesai: <strong>${st.d2Done}/${st.total}</strong> siswa. Respon Sulingjar Pendidik: <strong>${st.guruCount}</strong>.</p>
+            <div class="grid grid-cols-3 gap-4 text-center text-xs mt-10">
+              <div><div>Proktor,</div><div class="h-16"></div><div class="font-bold underline">${escapeHtml(cfg.proctorName)}</div>${cfg.proctorNip ? `<div>NIP. ${escapeHtml(cfg.proctorNip)}</div>` : ''}</div>
+              <div><div>Pengawas Ruang,</div><div class="h-16"></div><div class="font-bold underline">${escapeHtml(cfg.supervisorName)}</div>${cfg.supervisorNip ? `<div>NIP. ${escapeHtml(cfg.supervisorNip)}</div>` : ''}</div>
+              <div><div>Mengetahui, Kepala Sekolah,</div><div class="h-16"></div><div class="font-bold underline">${escapeHtml(cfg.headmasterName)}</div>${cfg.headmasterNip ? `<div>NIP. ${escapeHtml(cfg.headmasterNip)}</div>` : ''}</div>
+            </div>
+          </div>`;
+        setTimeout(() => { try { window.print(); } catch (e) {} }, 120);
+      }
+
+      function downloadFile(filename, content, mime = 'application/json') {
+        const blob = new Blob([content], { type: mime });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a'); a.href = url; a.download = filename;
+        document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      }
+      function exportCSV() {
+        const rows = [['Username', 'Password', 'NIS', 'NISN', 'Nama', 'Sesi', 'MTK (H1)', 'B.Ind (H2)']];
+        state.students.forEach(s => {
+          const r = state.results[s.username] || {};
+          rows.push([s.username, s.password, `'${s.nipd}`, `'${s.nisn}`, s.name, s.session, r.day1?.score ?? '', r.day2?.score ?? '']);
+        });
+        downloadFile(`Rekap-TKA-SD-2027-${state.config.npsn}.csv`, '\uFEFF' + rows.map(r => r.join(';')).join('\r\n'), 'text/csv;charset=utf-8;');
+        showToast('File CSV berhasil diunduh.', 'success');
+      }
+      function mergeFiles(files) {
+        if (!files?.length) return;
+        let done = 0, ok = 0;
+        Array.from(files).forEach(f => {
+          const rd = new FileReader();
+          rd.onload = e => {
+            done++;
+            try {
+              const d = JSON.parse(e.target.result);
+              if (d.kind === 'tka_sd27_student_result' && d.username && d.record) {
+                if (!state.results[d.username]) state.results[d.username] = {};
+                state.results[d.username][d.dayKey] = d.record;
+                ok++;
+              }
+            } catch (err) {}
+            if (done === files.length) { saveJSON(STORAGE_KEYS.RESULTS, state.results); showToast(`${ok} hasil siswa berhasil digabung.`, 'success'); renderApp(); }
+          };
+          rd.readAsText(f);
+        });
+      }
+
+      /* -----------------------------------------------------------------------
+       * 14. EVENT BINDING & RENDER UTAMA
+       * ----------------------------------------------------------------------- */
+      function openQuestionDrawer() {
+        const ses = state.activeSession;
+        const questions = getStageQuestions(ses.day, ses.stage);
+        openModal({
+          title: 'Daftar Soal', maxWidth: 'max-w-xl', dismissable: true,
+          bodyHtml: `<div class="grid grid-cols-5 sm:grid-cols-6 gap-2.5">${questions.map((q, i) => {
+            const ans = isQuestionAnswered(q, ses.answers[q.id]);
+            const flg = Boolean(ses.flags[q.id]);
+            const cls = flg ? 'bg-[#ffc107] border-amber-600' : ans ? 'bg-slate-800 border-slate-900 text-white' : 'bg-white border-slate-400';
+            return `<button type="button" data-jump="${i}" class="h-11 rounded-lg border-2 font-bold text-xs ${cls}">${i + 1}</button>`;
+          }).join('')}</div>`,
+          footerHtml: `<button type="button" id="close-d" class="px-4 py-2 rounded-full bg-slate-200 text-xs font-bold">Tutup</button>`
+        });
+        document.getElementById('close-d').onclick = closeModal;
+        document.querySelectorAll('[data-jump]').forEach(b => b.onclick = () => { ses.currentIndex = Number(b.dataset.jump); saveJSON(STORAGE_KEYS.ACTIVE_SESSION, ses); closeModal(); renderApp(); });
+      }
+
+      function bindEvents() {
+        const el = id => document.getElementById(id);
+        if (el('btn-goto-proctor')) el('btn-goto-proctor').onclick = () => { state.view = 'proctor_login'; renderApp(); };
+        if (el('tab-login-siswa')) el('tab-login-siswa').onclick = () => { state.loginTab = 'siswa'; renderApp(); };
+        if (el('tab-login-guru')) el('tab-login-guru').onclick = () => { state.loginTab = 'guru'; renderApp(); };
+        if (el('btn-toggle-pass')) el('btn-toggle-pass').onclick = () => { const p = el('login-password'); p.type = p.type === 'password' ? 'text' : 'password'; };
+        if (el('form-student-login')) el('form-student-login').onsubmit = e => {
+          e.preventDefault();
+          const u = el('login-username').value.trim().toUpperCase();
+          const p = el('login-password').value.trim();
+          const s = state.students.find(x => x.username === u);
+          if (!s || s.password !== p) { showToast('Username atau Password salah!', 'error'); return; }
+          state.pendingStudent = s; state.view = 'confirm'; renderApp();
+        };
+        if (el('btn-start-guru-sulingjar')) el('btn-start-guru-sulingjar').onclick = () => {
+          state.guruForm = { role: el('guru-role-select').value, name: el('guru-name-input').value.trim(), answers: {} };
+          state.view = 'guru_sulingjar'; renderApp();
+        };
+        if (el('btn-confirm-logout')) el('btn-confirm-logout').onclick = () => { state.pendingStudent = null; state.view = 'login'; renderApp(); };
+        document.querySelectorAll('input[name="exam_day"]').forEach(r => r.onchange = () => { state.selectedExamDay = Number(r.value); renderApp(); });
+        if (el('form-confirm-token')) el('form-confirm-token').onsubmit = e => {
+          e.preventDefault();
+          if (el('input-token').value.trim().toUpperCase() !== state.config.activeToken.toUpperCase()) { showToast('Token ujian salah!', 'error'); return; }
+          startExamStage(state.pendingStudent, state.selectedExamDay, 'latihan');
+        };
+        if (state.view === 'exam' && state.activeSession) {
+          const ses = state.activeSession;
+          const qs = getStageQuestions(ses.day, ses.stage);
+          const q = qs[ses.currentIndex];
+          if (el('btn-open-qlist')) el('btn-open-qlist').onclick = openQuestionDrawer;
+          if (el('btn-skip-latihan')) el('btn-skip-latihan').onclick = () => advanceExamStage(true);
+          document.querySelectorAll('[data-action="select-pg"]').forEach(b => b.onclick = () => { ses.answers[q.id] = Number(b.dataset.val); saveJSON(STORAGE_KEYS.ACTIVE_SESSION, ses); renderApp(); });
+          document.querySelectorAll('[data-action="toggle-multi"]').forEach(b => b.onclick = () => {
+            const v = Number(b.dataset.val); const c = Array.isArray(ses.answers[q.id]) ? [...ses.answers[q.id]] : [];
+            const p = c.indexOf(v); if (p >= 0) c.splice(p, 1); else c.push(v);
+            ses.answers[q.id] = c; saveJSON(STORAGE_KEYS.ACTIVE_SESSION, ses); renderApp();
+          });
+          document.querySelectorAll('[data-action="set-tf"]').forEach(b => b.onclick = () => {
+            const c = Array.isArray(ses.answers[q.id]) ? [...ses.answers[q.id]] : new Array(q.statements.length).fill('');
+            c[Number(b.dataset.stmt)] = b.dataset.val; ses.answers[q.id] = c; saveJSON(STORAGE_KEYS.ACTIVE_SESSION, ses); renderApp();
+          });
+          if (el('input-isian')) el('input-isian').oninput = e => { ses.answers[q.id] = e.target.value; saveJSON(STORAGE_KEYS.ACTIVE_SESSION, ses); };
+          document.querySelectorAll('[data-action="select-likert"]').forEach(b => b.onclick = () => { ses.answers[q.id] = Number(b.dataset.val); saveJSON(STORAGE_KEYS.ACTIVE_SESSION, ses); renderApp(); });
+          if (el('btn-prev-q')) el('btn-prev-q').onclick = () => { if (ses.currentIndex > 0) { ses.currentIndex--; saveJSON(STORAGE_KEYS.ACTIVE_SESSION, ses); renderApp(); } };
+          if (el('btn-next-q')) el('btn-next-q').onclick = () => { if (ses.currentIndex < qs.length - 1) { ses.currentIndex++; saveJSON(STORAGE_KEYS.ACTIVE_SESSION, ses); renderApp(); } };
+          if (el('btn-flag-q')) el('btn-flag-q').onclick = () => { ses.flags[q.id] = !ses.flags[q.id]; saveJSON(STORAGE_KEYS.ACTIVE_SESSION, ses); renderApp(); };
+          if (el('btn-finish-stage')) el('btn-finish-stage').onclick = async () => {
+            const ok = await confirmDialog('Lanjutkan Tahap?', 'Apakah Anda yakin ingin melanjutkan atau menyelesaikan tahap ini?', 'Ya, Lanjutkan');
+            if (ok) advanceExamStage(true);
+          };
+        }
+        if (el('btn-download-student-json')) el('btn-download-student-json').onclick = () => {
+          const s = state.pendingStudent; const day = state.lastFinishedDay || 1; const dk = day === 1 ? 'day1' : 'day2';
+          downloadFile(`HASIL-TKA-SD-${s.username}-H${day}.json`, JSON.stringify({ kind: 'tka_sd27_student_result', username: s.username, dayKey: dk, record: state.results[s.username][dk] }, null, 2));
+        };
+        if (el('btn-finish-another-day')) el('btn-finish-another-day').onclick = () => { state.view = 'confirm'; renderApp(); };
+        if (el('btn-finish-logout')) el('btn-finish-logout').onclick = () => { state.pendingStudent = null; state.view = 'login'; renderApp(); };
+        if (el('btn-guru-back')) el('btn-guru-back').onclick = () => { state.view = 'login'; renderApp(); };
+        document.querySelectorAll('[data-guru-q]').forEach(b => b.onclick = () => { state.guruForm.answers[b.dataset.guruQ] = Number(b.dataset.guruV); renderApp(); });
+        if (el('btn-submit-guru-sulingjar')) el('btn-submit-guru-sulingjar').onclick = () => {
+          state.guruSulingjar.push({ id: `G-${Date.now()}`, role: state.guruForm.role, name: state.guruForm.name || 'Anonim', answers: { ...state.guruForm.answers } });
+          saveJSON(STORAGE_KEYS.GURU_SULINGJAR, state.guruSulingjar); showToast('Sulingjar Pendidik tersimpan!', 'success'); state.view = 'login'; renderApp();
+        };
+        if (el('btn-back-login')) el('btn-back-login').onclick = () => { state.view = 'login'; renderApp(); };
+        if (el('form-proctor-login')) el('form-proctor-login').onsubmit = e => {
+          e.preventDefault();
+          if (el('proctor-pin-input').value.trim() !== state.config.proctorPin) { showToast('PIN Proktor salah!', 'error'); return; }
+          state.view = 'proctor'; renderApp();
+        };
+        if (el('btn-proctor-logout')) el('btn-proctor-logout').onclick = () => { state.view = 'login'; renderApp(); };
+        document.querySelectorAll('[data-ptab]').forEach(b => b.onclick = () => { state.proctorTab = b.dataset.ptab; renderApp(); });
+        if (el('btn-copy-token')) el('btn-copy-token').onclick = () => copyTextSafe(state.config.activeToken, 'Token');
+        if (el('btn-print-cards')) el('btn-print-cards').onclick = printStudentCards;
+        if (el('btn-print-ba')) el('btn-print-ba').onclick = printBeritaAcara;
+        if (el('btn-export-csv')) el('btn-export-csv').onclick = exportCSV;
+        if (el('btn-merge-json')) el('btn-merge-json').onclick = () => el('hidden-merge-input').click();
+        if (el('hidden-merge-input')) el('hidden-merge-input').onchange = e => mergeFiles(e.target.files);
+        if (el('form-proctor-settings')) el('form-proctor-settings').onsubmit = e => {
+          e.preventDefault();
+          const fd = new FormData(e.target);
+          Object.assign(state.config, Object.fromEntries(fd.entries()));
+          saveJSON(STORAGE_KEYS.CONFIG, state.config); showToast('Pengaturan disimpan!', 'success'); renderApp();
+        };
+      }
+
+      function renderApp() {
+        const root = document.getElementById('app-root');
+        if (!root) return;
+        let html = '';
+        if (state.view === 'confirm') html = renderConfirmView();
+        else if (state.view === 'exam') html = renderExamView();
+        else if (state.view === 'finish') html = renderFinishView();
+        else if (state.view === 'guru_sulingjar') html = renderGuruSulingjarView();
+        else if (state.view === 'proctor_login') html = renderProctorLoginView();
+        else if (state.view === 'proctor') html = renderProctorView();
+        else html = renderLoginView();
+        root.innerHTML = html;
+        bindEvents();
+      }
+
+      window.onload = function () {
+        if (state.activeSession?.username) {
+          state.pendingStudent = state.students.find(s => s.username === state.activeSession.username) || null;
+          state.selectedExamDay = Number(state.activeSession.day) || 1;
+          state.view = 'exam';
+          renderApp(); startTimerLoop();
+          return;
+        }
+        renderApp();
+      };
+    })();
+  </script>
+</body>
+</html>
