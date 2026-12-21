@@ -128,23 +128,30 @@
       'use strict';
 
       /* -----------------------------------------------------------------------
-       * 1. KONSTANTA & IDENTITAS RESMI SD NEGERI PANGERASAN
+       * 1. KONSTANTA & IDENTITAS RESMI SD NEGERI PANGERASAN (2 HARI × 2 SESI)
        * ----------------------------------------------------------------------- */
       const SCHOOL_DEFAULT_NAME = 'SD NEGERI PANGERASAN';
       const MAX_STUDENTS = 40;
       const STORAGE_KEYS = {
-        CONFIG: 'tka_sd27_config_v1',
+        CONFIG: 'tka_sd27_config_v2',
         STUDENTS: 'tka_sd27_students_v1',
         RESULTS: 'tka_sd27_results_v1',
         GURU_SULINGJAR: 'tka_sd27_guru_sulingjar_v1',
         ACTIVE_SESSION: 'tka_sd27_active_session_v1',
       };
 
+      // Jadwal khusus SD: 1 hari 2 sesi (total 4 sesi = 2 hari × 2 sesi)
       const SESSION_TIMES = {
         1: '07.30 – 09.00 WIB',
         2: '09.30 – 11.00 WIB',
-        3: '11.30 – 13.00 WIB',
-        4: '13.30 – 15.00 WIB',
+      };
+
+      // 4 Token Permanen (2 Hari × 2 Sesi)
+      const DEFAULT_SLOT_TOKENS = {
+        '1_1': 'SDH1S1',
+        '1_2': 'SDH1S2',
+        '2_1': 'SDH2S1',
+        '2_2': 'SDH2S2',
       };
 
       let broadcast = null;
@@ -192,6 +199,25 @@
         const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
         let out = '';
         for (let i = 0; i < 6; i++) out += chars.charAt(Math.floor(Math.random() * chars.length));
+        return out;
+      }
+      function getSlotKey(day, session) {
+        const d = Number(day) === 2 ? 2 : 1;
+        const s = Number(session) === 2 ? 2 : 1;
+        return `${d}_${s}`;
+      }
+      function getSlotToken(day, session) {
+        const map = (state.config && state.config.slotTokens) || DEFAULT_SLOT_TOKENS;
+        const key = getSlotKey(day, session);
+        return String(map[key] || DEFAULT_SLOT_TOKENS[key] || 'SDH1S1').trim().toUpperCase();
+      }
+      function generateAllSlotTokens() {
+        const out = {};
+        [1, 2].forEach(d => {
+          [1, 2].forEach(s => {
+            out[getSlotKey(d, s)] = generateRandomToken();
+          });
+        });
         return out;
       }
       function getSessionTimeRange(sessionNo) { return SESSION_TIMES[Number(sessionNo)] || SESSION_TIMES[1]; }
@@ -452,7 +478,8 @@
           npsn: '20200438',
           roomDefault: 'Ruang Ujian',
           simDate: 'Februari 2027',
-          activeToken: 'TKA27F',
+          slotTokens: { ...DEFAULT_SLOT_TOKENS },
+          activeToken: DEFAULT_SLOT_TOKENS['1_1'],
           proctorPin: 'PROKTOR2027',
           headmasterName: 'Syska Sagita, S.Pd',
           headmasterNip: '199012072019022003',
@@ -467,11 +494,9 @@
           allowSkipLatihan: true,
           enableDay1: true,
           enableDay2: true,
-          showDemoPanel: false,
         };
       }
 
-      // Data resmi 24 siswa sesuai gambar tabel (Format: [NAMA, NIS, NISN, SESI, TTL])
       const REAL_STUDENTS_SD_2027 = [
         ['ABDUL LATIF', '212201001', '3144411738', 1, 'Bogor, 18 November 2014'],
         ['APRILLIA', '212201002', '3142405996', 1, 'Bogor, 01 April 2014'],
@@ -524,6 +549,14 @@
       const savedConfig = loadJSON(STORAGE_KEYS.CONFIG, null);
       const savedStudents = loadJSON(STORAGE_KEYS.STUDENTS, null);
 
+      const mergedConfig = savedConfig
+        ? {
+            ...generateInitialConfig(),
+            ...savedConfig,
+            slotTokens: { ...DEFAULT_SLOT_TOKENS, ...(savedConfig.slotTokens || {}) }
+          }
+        : generateInitialConfig();
+
       const state = {
         view: 'login',
         loginTab: 'siswa',
@@ -532,7 +565,7 @@
         selectedExamDay: 1,
         pendingStudent: null,
         lastFinishedDay: 1,
-        config: savedConfig ? { ...generateInitialConfig(), ...savedConfig } : generateInitialConfig(),
+        config: mergedConfig,
         students: Array.isArray(savedStudents) && savedStudents.length
           ? savedStudents.slice(0, MAX_STUDENTS).map(s => ({ ...s, name: formatStudentName(s.name) }))
           : generateInitialStudents(),
@@ -712,31 +745,21 @@
       function crestSvg(size = 'w-10 h-10') {
         return `
           <svg class="${size} shrink-0 drop-shadow-sm" viewBox="0 0 200 220" xmlns="http://www.w3.org/2000/svg" aria-label="Logo Kabupaten Bogor">
-            <!-- Perisai Luar Kuning -->
             <path d="M18 14 H182 V128 C182 170 142 194 100 208 C58 194 18 170 18 128 Z" fill="#fef001" stroke="#111827" stroke-width="5" stroke-linejoin="round"/>
-            <!-- Segilima Hijau -->
             <polygon points="100,26 168,75 142,148 58,148 32,75" fill="#008c45" stroke="#ffffff" stroke-width="4"/>
             <polygon points="100,26 168,75 142,148 58,148 32,75" fill="none" stroke="#111827" stroke-width="1.8"/>
-            <!-- Lingkaran Hitam Tengah -->
             <circle cx="100" cy="96" r="41" fill="#111827" stroke="#ffffff" stroke-width="2.5"/>
-            <!-- Segitiga Kuning Dalam (Gunung & Air) -->
             <polygon points="100,60 132,115 68,115" fill="#fef001"/>
-            <!-- Puncak Gunung kecil -->
             <polygon points="100,65 106,75 94,75" fill="#111827"/>
-            <!-- Gelombang Air -->
             <path d="M72,107 Q78,103 84,107 T96,107 T108,107 T120,107 T128,107" fill="none" stroke="#111827" stroke-width="2"/>
             <path d="M70,112 Q77,108 84,112 T98,112 T112,112 T126,112" fill="none" stroke="#111827" stroke-width="2"/>
-            <!-- Oval Putih & Kujang Hitam -->
             <ellipse cx="100" cy="94" rx="13" ry="18" fill="#ffffff" stroke="#008c45" stroke-width="1.8" stroke-dasharray="3,2"/>
             <path d="M99 81 C102 86 104 91 101 97 L102 106 L97 106 L98 96 C95 92 96 86 99 81 Z" fill="#111827"/>
-            <!-- Pita Kuta Udaya Wangsa -->
             <path d="M72,126 Q100,136 128,126 L124,134 Q100,143 76,134 Z" fill="#fef001"/>
             <text x="100" y="133" text-anchor="middle" fill="#111827" font-size="6.4" font-weight="800" font-family="Inter, Arial, sans-serif">KUTA UDAYA WANGSA</text>
-            <!-- Semboyan Dalam Lingkaran -->
             <text x="100" y="122" text-anchor="middle" fill="#ffffff" font-size="8.2" font-weight="800" font-family="Inter, Arial, sans-serif">SAYAGA</text>
             <text x="69" y="88" text-anchor="middle" fill="#ffffff" font-size="7.2" font-weight="800" font-family="Inter, Arial, sans-serif" transform="rotate(-58 69 88)">PRAYOGA</text>
             <text x="131" y="88" text-anchor="middle" fill="#ffffff" font-size="7.2" font-weight="800" font-family="Inter, Arial, sans-serif" transform="rotate(58 131 88)">TOHAGA</text>
-            <!-- Tulisan Bawah Biru -->
             <text x="100" y="176" text-anchor="middle" fill="#0038a8" font-size="11.5" font-weight="800" font-family="Inter, Arial, sans-serif" letter-spacing="0.4">TEGAR BERIMAN</text>
           </svg>
         `;
@@ -755,7 +778,7 @@
       }
 
       /* -----------------------------------------------------------------------
-       * 8. VIEW: LOGIN
+       * 8. VIEW: LOGIN (BERSIH — TANPA MENU / PETUNJUK TOKEN DI BERANDA)
        * ----------------------------------------------------------------------- */
       function renderLoginView() {
         const cfg = state.config;
@@ -811,7 +834,6 @@
                     </div>
                     <button type="submit" class="w-full py-3 rounded-full bg-kemdik-600 hover:bg-kemdik-700 text-white font-bold text-sm shadow-md min-h-[46px] transition">Login</button>
                   </form>
-                  <p class="text-[11px] text-slate-500 text-center mt-4">Token ujian diumumkan oleh Pengawas / Proktor saat sesi dimulai.</p>
                 </div>
               ` : `
                 <div class="p-6 sm:p-7 space-y-4">
@@ -832,7 +854,7 @@
       }
 
       /* -----------------------------------------------------------------------
-       * 9. VIEW: KONFIRMASI & TOKEN
+       * 9. VIEW: KONFIRMASI & VERIFIKASI TOKEN (SESUAI HARI & SESI)
        * ----------------------------------------------------------------------- */
       function renderConfirmView() {
         const s = state.pendingStudent;
@@ -870,7 +892,7 @@
                   <div class="flex items-center gap-2.5"><input type="radio" name="exam_day" value="2" ${state.selectedExamDay === 2 ? 'checked' : ''} class="accent-emerald-600" /><span class="font-bold text-sm">Hari 2: Bahasa Indonesia &amp; Sulingjar ${r.day2?.status === 'completed' ? '(Selesai)' : ''}</span></div>
                 </label>
                 <div>
-                  <label class="block text-xs font-bold text-slate-700 mb-1">Token Ujian</label>
+                  <label class="block text-xs font-bold text-slate-700 mb-1">Token Ujian (Hari ${state.selectedExamDay} • Sesi ${s.session})</label>
                   <input id="input-token" type="text" required maxlength="10" placeholder="TOKEN DARI PENGAWAS" class="w-full px-4 py-3 rounded-lg border border-slate-300 font-mono text-base font-extrabold tracking-[0.2em] uppercase text-center" />
                 </div>
                 <button type="submit" class="w-full py-3 rounded-full bg-kemdik-600 hover:bg-kemdik-700 text-white font-bold text-sm shadow-md min-h-[46px]">Submit &amp; Mulai Simulasi</button>
@@ -1036,7 +1058,7 @@
       }
 
       /* -----------------------------------------------------------------------
-       * 13. DASHBOARD PROKTOR, CETAK KARTU LOGIN & BERITA ACARA RESMI
+       * 13. DASHBOARD PROKTOR (MATRIKS 4 TOKEN: 2 HARI × 2 SESI)
        * ----------------------------------------------------------------------- */
       function computeStats() {
         let d1Done = 0, d2Done = 0; const mtk = [], bin = [];
@@ -1053,7 +1075,7 @@
         const cfg = state.config;
         const st = computeStats();
         const tabs = [
-          { id: 'overview', label: 'Ringkasan & Token' },
+          { id: 'overview', label: 'Ringkasan & 4 Token' },
           { id: 'students', label: `Peserta (${st.total})` },
           { id: 'results', label: 'Rekap & Cetak' },
           { id: 'settings', label: 'Pengaturan' }
@@ -1067,14 +1089,36 @@
               <div class="bg-white rounded-2xl border p-4"><div class="text-[11px] font-bold text-slate-500">SELESAI H2</div><div class="text-3xl font-extrabold text-emerald-700">${st.d2Done}</div></div>
               <div class="bg-white rounded-2xl border p-4"><div class="text-[11px] font-bold text-slate-500">SULINGJAR GURU</div><div class="text-3xl font-extrabold text-indigo-700">${st.guruCount}</div></div>
             </div>
-            <div class="bg-white rounded-2xl border p-5 space-y-4">
-              <div class="flex flex-wrap items-center justify-between gap-3">
-                <div><div class="text-xs text-slate-500">Token Universal (Semua Sesi &amp; Hari)</div><div class="font-mono text-3xl font-extrabold text-kemdik-900 tracking-widest">${escapeHtml(cfg.activeToken)}</div></div>
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+              <div class="lg:col-span-5 bg-gradient-to-br from-kemdik-900 to-kemdik-700 text-white rounded-2xl p-5 shadow-lg space-y-3">
+                <div class="flex items-center justify-between gap-2">
+                  <div class="text-xs font-bold uppercase tracking-wider text-blue-100">Matriks 4 Token (2 Hari × 2 Sesi)</div>
+                  <button type="button" id="btn-regen-all-slots" class="px-2.5 py-1 rounded-lg bg-amber-400 hover:bg-amber-300 text-slate-950 text-[11px] font-extrabold transition">Acak Semua 4</button>
+                </div>
+                ${[1, 2].map(d => `
+                  <div class="bg-white/10 border border-white/15 rounded-xl p-3">
+                    <div class="text-[10px] font-extrabold uppercase ${d === 1 ? 'text-amber-200' : 'text-emerald-200'} mb-2">Hari ${d} (${d === 1 ? 'Matematika & Karakter' : 'B. Indonesia & Sulingjar'})</div>
+                    <div class="grid grid-cols-2 gap-2">
+                      ${[1, 2].map(s => `
+                        <button type="button" data-copy-slot="${d}_${s}" class="bg-white/10 hover:bg-white/20 border border-white/20 rounded-xl px-3 py-2 text-left transition">
+                          <div class="text-[10px] text-blue-100">Sesi ${s} (${getSessionTimeRange(s).split(' ')[0]})</div>
+                          <div class="font-mono text-base font-extrabold tracking-wider text-white">${escapeHtml(getSlotToken(d, s))}</div>
+                        </button>
+                      `).join('')}
+                    </div>
+                  </div>
+                `).join('')}
+                <p class="text-[11px] text-blue-100">Klik kotak token untuk menyalin. Bagikan hanya token sesuai hari &amp; sesi yang sedang berlangsung.</p>
+              </div>
+              <div class="lg:col-span-7 bg-white rounded-2xl border p-5 flex flex-col justify-between gap-4">
+                <div class="space-y-2 text-xs sm:text-sm text-slate-600">
+                  <h3 class="font-extrabold text-slate-900 text-base">Aksi Cepat Proktor SD</h3>
+                  <p>Total 4 sesi ujian SD (Hari 1: Sesi 1 &amp; 2, Hari 2: Sesi 1 &amp; 2) dengan token berbeda tiap sesi.</p>
+                </div>
                 <div class="flex flex-wrap gap-2">
-                  <button type="button" id="btn-copy-token" class="px-4 py-2 rounded-xl bg-kemdik-600 text-white text-xs font-bold">Salin Token</button>
-                  <button type="button" id="btn-print-cards" class="px-4 py-2 rounded-xl bg-slate-800 text-white text-xs font-bold">Cetak Kartu Login</button>
-                  <button type="button" id="btn-print-ba" class="px-4 py-2 rounded-xl bg-kemdik-900 text-white text-xs font-bold">Cetak Berita Acara</button>
-                  <button type="button" id="btn-merge-json" class="px-4 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold">Gabung File Hasil (.json)</button>
+                  <button type="button" id="btn-print-cards" class="px-4 py-2.5 rounded-xl bg-slate-800 text-white text-xs font-bold">Cetak Kartu Login</button>
+                  <button type="button" id="btn-print-ba" class="px-4 py-2.5 rounded-xl bg-kemdik-900 text-white text-xs font-bold">Cetak Berita Acara</button>
+                  <button type="button" id="btn-merge-json" class="px-4 py-2.5 rounded-xl bg-emerald-600 text-white text-xs font-bold">Gabung File Hasil (.json)</button>
                 </div>
               </div>
             </div>`;
@@ -1098,7 +1142,26 @@
             </div>`;
         } else {
           body = `
-            <form id="form-proctor-settings" class="bg-white rounded-2xl border p-5 space-y-4 text-xs sm:text-sm">
+            <form id="form-proctor-settings" class="bg-white rounded-2xl border p-5 space-y-5 text-xs sm:text-sm">
+              <div class="p-4 rounded-xl bg-blue-50/70 border border-blue-200 space-y-3">
+                <div class="font-extrabold text-kemdik-900">Edit Manual 4 Token (2 Hari × 2 Sesi)</div>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  ${[1, 2].map(d => `
+                    <div class="space-y-2">
+                      <div class="text-xs font-bold ${d === 1 ? 'text-kemdik-800' : 'text-emerald-800'}">Hari ${d} (${d === 1 ? 'Matematika & Karakter' : 'B. Indonesia & Sulingjar'})</div>
+                      <div class="grid grid-cols-2 gap-2">
+                        ${[1, 2].map(s => `
+                          <div>
+                            <label class="block text-[10px] font-bold text-slate-600 mb-0.5">Sesi ${s}</label>
+                            <input name="tok_${d}_${s}" value="${escapeHtml(getSlotToken(d, s))}" maxlength="10"
+                              class="w-full px-2 py-2 rounded-lg border border-slate-300 bg-white font-mono text-xs font-bold uppercase text-center" />
+                          </div>
+                        `).join('')}
+                      </div>
+                    </div>
+                  `).join('')}
+                </div>
+              </div>
               <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
                 <div><label class="font-bold block mb-1">Nama Sekolah</label><input name="schoolName" value="${escapeHtml(cfg.schoolName)}" class="w-full px-3 py-2 rounded-xl border" /></div>
                 <div><label class="font-bold block mb-1">NPSN</label><input name="npsn" value="${escapeHtml(cfg.npsn)}" class="w-full px-3 py-2 rounded-xl border font-mono" /></div>
@@ -1256,7 +1319,12 @@
         document.querySelectorAll('input[name="exam_day"]').forEach(r => r.onchange = () => { state.selectedExamDay = Number(r.value); renderApp(); });
         if (el('form-confirm-token')) el('form-confirm-token').onsubmit = e => {
           e.preventDefault();
-          if (el('input-token').value.trim().toUpperCase() !== state.config.activeToken.toUpperCase()) { showToast('Token ujian salah!', 'error'); return; }
+          const inputTok = el('input-token').value.trim().toUpperCase();
+          const expectedTok = getSlotToken(state.selectedExamDay, state.pendingStudent.session);
+          if (inputTok !== expectedTok) {
+            showToast(`Token Hari ${state.selectedExamDay} Sesi ${state.pendingStudent.session} salah!`, 'error');
+            return;
+          }
           startExamStage(state.pendingStudent, state.selectedExamDay, 'latihan');
         };
         if (state.view === 'exam' && state.activeSession) {
@@ -1305,7 +1373,17 @@
         };
         if (el('btn-proctor-logout')) el('btn-proctor-logout').onclick = () => { state.view = 'login'; renderApp(); };
         document.querySelectorAll('[data-ptab]').forEach(b => b.onclick = () => { state.proctorTab = b.dataset.ptab; renderApp(); });
-        if (el('btn-copy-token')) el('btn-copy-token').onclick = () => copyTextSafe(state.config.activeToken, 'Token');
+        document.querySelectorAll('[data-copy-slot]').forEach(b => b.onclick = () => {
+          const [d, s] = b.dataset.copySlot.split('_').map(Number);
+          copyTextSafe(getSlotToken(d, s), `Token H${d}-S${s}`);
+        });
+        if (el('btn-regen-all-slots')) el('btn-regen-all-slots').onclick = () => {
+          state.config.slotTokens = generateAllSlotTokens();
+          state.config.activeToken = state.config.slotTokens['1_1'];
+          saveJSON(STORAGE_KEYS.CONFIG, state.config);
+          showToast('4 token baru berhasil diacak!', 'success');
+          renderApp();
+        };
         if (el('btn-print-cards')) el('btn-print-cards').onclick = printStudentCards;
         if (el('btn-print-ba')) el('btn-print-ba').onclick = printBeritaAcara;
         if (el('btn-export-csv')) el('btn-export-csv').onclick = exportCSV;
@@ -1314,8 +1392,28 @@
         if (el('form-proctor-settings')) el('form-proctor-settings').onsubmit = e => {
           e.preventDefault();
           const fd = new FormData(e.target);
-          Object.assign(state.config, Object.fromEntries(fd.entries()));
-          saveJSON(STORAGE_KEYS.CONFIG, state.config); showToast('Pengaturan disimpan!', 'success'); renderApp();
+          const newSlots = { ...(state.config.slotTokens || DEFAULT_SLOT_TOKENS) };
+          [1, 2].forEach(d => {
+            [1, 2].forEach(s => {
+              const raw = String(fd.get(`tok_${d}_${s}`) || '').trim().toUpperCase();
+              if (raw) newSlots[getSlotKey(d, s)] = raw;
+            });
+          });
+          Object.assign(state.config, {
+            schoolName: fd.get('schoolName'),
+            npsn: fd.get('npsn'),
+            headmasterName: fd.get('headmasterName'),
+            headmasterNip: fd.get('headmasterNip'),
+            proctorName: fd.get('proctorName'),
+            proctorNip: fd.get('proctorNip'),
+            supervisorName: fd.get('supervisorName'),
+            supervisorNip: fd.get('supervisorNip'),
+            slotTokens: newSlots,
+            activeToken: newSlots['1_1'],
+          });
+          saveJSON(STORAGE_KEYS.CONFIG, state.config);
+          showToast('Pengaturan & 4 token disimpan!', 'success');
+          renderApp();
         };
       }
 
